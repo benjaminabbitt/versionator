@@ -182,5 +182,5 @@ Design: dependencies? interfaces? context to log? error conditions?
 Problems: fix vs workaround? pros/cons? tech debt impact?
 
 ## MCP Servers
-- mcp-tasks: task tracking (`CLAUDE.todo.md`)
+- Task tracking: taskloom (`taskloom tasks list`)
 - Check availability before use

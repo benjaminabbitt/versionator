@@ -1,26 +1,36 @@
-description: "Local default coding profile: versionator's primary heavy-implementer context. Inherits the ai-developer baseline and composes the default-tagged set plus this project's Go/just/BDD stack content."
+description: "versionator working profile: the Rust developer compositions (ctxloom-default + personal) for the Go->Rust rewrite, the default-tagged set, suite tooling (just, lefthook, BDD, GitHub CI) and rewrite-specific content (architectural checks, config versioning, CLI UX, licensing). Go content deliberately excluded."
 tags:
   - default
-# A LOCAL profile (owned and editable in this project's .ctxloom), not a bare
-# remote reference.
 parents:
-  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/ai-developer@branch:main#profiles/developer
+  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/rust-development#profiles/rust-developer
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/rust-development#profiles/rust-developer
 bundles:
-  # default-tagged set (curator-recommended baseline)
-  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/conduct
-  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/code-quality
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/serena
   - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/sequential-thinking
-  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/versionator
   - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/ltk
   - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/taskloom
   - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/reprise
-  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/serena
-  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/developer-mindset
-  # project stack
-  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/go-ai-practices
-  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/go-development
-  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/just
+  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/versionator
+  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/ctxloom-doctor
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/tdd
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/unattended
+  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/lefthook
   - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/bdd
-  # project/process
-  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/containers
-  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/core-practices
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/bdd
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/github
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/architectural-checks
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/config-versioning
+  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/cli-ux
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/licensing
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/docs-authoring
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/humanizer
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/elegant-redo
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/code-walkthrough
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/ast-grep
+  - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/rtk
+# A LOCAL profile (owned and editable in this project's .ctxloom), not a bare
+# remote reference.
+#
+# BARE (owner ruling 117): it inherits nothing and names no bundle. ctxloom's
+# one built-in bundle holds its operational prompts, which no profile
+# includes; a fresh project has no coding guidance until a remote is added.

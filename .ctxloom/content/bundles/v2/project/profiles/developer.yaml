@@ -1,4 +1,4 @@
-description: "Delegated implementer: the full working profile plus escalation discipline — structural/interface decisions go back to the coordinator instead of being decided alone."
+description: "Delegated implementer: the full working profile plus escalation discipline - structural/interface decisions go back to the orchestrator instead of being decided alone."
 parents:
   - default
 bundles:

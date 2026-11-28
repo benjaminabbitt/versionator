@@ -1,3 +1,0 @@
-description: "Triage role: domain vocabulary for judging whether deferred tasks' revive conditions have fired. No behavioral coding standards."
-bundles:
-  - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/versionator

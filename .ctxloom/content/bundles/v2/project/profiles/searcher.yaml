@@ -1,4 +1,4 @@
-description: "Reader/searcher role: code navigation plus domain vocabulary for find-and-report agents. Deliberately excludes behavioral coding standards — a finder is not writing code."
+description: "Reader/searcher role: code navigation (serena) plus the versionator domain and the finder role. Deliberately no behavioural coding standards - a finder is not writing code."
 bundles:
   - ctxloom+git://github.com/benjaminabbitt/ctxloom-personal//bundles/serena
   - ctxloom+git://github.com/ctxloom/ctxloom-default//bundles/versionator
