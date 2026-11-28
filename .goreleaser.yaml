@@ -50,7 +50,8 @@ archives:
       {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
     files:
       - README.md
-      - LICENSE
+      - LICENSE-APACHE
+      - LICENSE-BSD
 
 checksum:
   name_template: checksums.txt
@@ -84,7 +85,7 @@ homebrew_casks:
     directory: Casks
     homepage: "https://github.com/benjaminabbitt/versionator"
     description: "CLI for managing semantic versions from a VERSION file"
-    license: "BSD-3-Clause"
+    license: "Apache-2.0 OR BSD-3-Clause"
     # Don't push a cask for prereleases (e.g. v0.2.1-rc.1) or snapshots — only
     # real tags update the tap.
     skip_upload: auto

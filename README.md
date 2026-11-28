@@ -76,4 +76,5 @@ See [Grammar-Based Parser](https://benjaminabbitt.github.io/versionator/concepts
 
 ## License
 
-BSD-3-Clause
+Apache-2.0 OR BSD-3-Clause, at your option: see [LICENSE-APACHE](LICENSE-APACHE)
+and [LICENSE-BSD](LICENSE-BSD).
