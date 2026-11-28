@@ -1,3 +1,4 @@
+@smoke
 Feature: The binary under test answers
 
   Every acceptance scenario drives a versionator binary as a black box. The
@@ -8,6 +9,6 @@ Feature: The binary under test answers
   check that it is wired to one.
 
   Scenario: The binary reports its version
-    When I run "--version"
-    Then the exit status is 0
-    And the output starts with "versionator"
+    When I run "versionator --version"
+    Then the exit code should be 0
+    And the output should match pattern "^versionator "

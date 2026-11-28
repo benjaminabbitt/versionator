@@ -1,86 +1,107 @@
-//! The acceptance harness: every `.feature` under `features/`, run against
-//! the binary named by `VERSIONATOR_TEST_BINARY`, else the one cargo built
-//! for this package.
+//! The acceptance harness: the `.feature` files under `features/`, run
+//! against the binary named by `VERSIONATOR_TEST_BINARY` (default: the one
+//! cargo built for this package).
 //!
-//! The binary is a black box: scenarios only run it and read its status and
-//! output. Pointing the variable at another build (the Go one, while it
-//! stands) runs the same scenarios against it.
+//! The Go suite's scenarios are the rewrite's behavioural checklist
+//! (`tests/PARITY.md`). The binary is a black box: a scenario only runs it
+//! and reads its status, its output and the project's files and git
+//! repository. Which scenarios run and what they must do is the environment's
+//! (`settings.rs`): by default only `@smoke` must pass, so the workspace's
+//! test gate is green while the rewrite is filled in.
 
-use std::path::PathBuf;
-use std::process::{Command, Output};
+#[path = "acceptance/command.rs"]
+mod command;
+#[path = "acceptance/results.rs"]
+mod results;
+#[path = "acceptance/settings.rs"]
+mod settings;
+#[path = "acceptance/steps.rs"]
+mod steps;
+#[path = "acceptance/versionfile.rs"]
+mod versionfile;
+#[path = "acceptance/world.rs"]
+mod world;
 
-use cucumber::writer::Stats as _;
-use cucumber::{cli, then, when, writer, World, WriterExt as _};
-use process_env::EnvSnapshot;
+use cucumber::cli;
+use cucumber::gherkin::tagexpr::TagOperation;
+use cucumber::{event, writer, World, WriterExt as _};
+use futures::FutureExt as _;
 
-/// The variable naming the binary under test.
-const BINARY_VARIABLE: &str = "VERSIONATOR_TEST_BINARY";
+use results::{End, Scenario};
+use settings::settings;
+use world::VersionatorWorld;
 
-#[derive(Debug, Default, World)]
-struct VersionatorWorld {
-    ran: Option<Ran>,
-}
-
-#[derive(Debug)]
-struct Ran {
-    status: i32,
-    stdout: String,
-}
-
-fn binary_under_test(env: &EnvSnapshot) -> PathBuf {
-    env.non_empty(BINARY_VARIABLE).map_or_else(
-        || PathBuf::from(env!("CARGO_BIN_EXE_versionator-rs")),
-        PathBuf::from,
-    )
-}
-
-#[when(expr = "I run {string}")]
-fn run(world: &mut VersionatorWorld, line: String) {
-    let env = EnvSnapshot::from_process();
-    let output: Output = Command::new(binary_under_test(&env))
-        .args(line.split_whitespace())
-        .output()
-        .expect("the binary under test runs");
-    world.ran = Some(Ran {
-        status: output
-            .status
-            .code()
-            .expect("the binary exits with a status, not a signal"),
-        stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
-    });
-}
-
-fn ran(world: &VersionatorWorld) -> &Ran {
-    world.ran.as_ref().expect("a command was run")
-}
-
-#[then(expr = "the exit status is {int}")]
-fn exit_status_is(world: &mut VersionatorWorld, status: i32) {
-    assert_eq!(ran(world).status, status);
-}
-
-#[then(expr = "the output starts with {string}")]
-fn output_starts_with(world: &mut VersionatorWorld, prefix: String) {
-    let stdout = &ran(world).stdout;
-    assert!(stdout.starts_with(&prefix), "stdout was: {stdout}");
+fn end_of(finished: &event::ScenarioFinished, world: Option<&mut VersionatorWorld>) -> End {
+    match finished {
+        event::ScenarioFinished::StepPassed => End::Passed,
+        event::ScenarioFinished::StepSkipped => End::Skipped,
+        event::ScenarioFinished::BeforeHookFailed(_) => End::SetupFailed("before hook".to_string()),
+        event::ScenarioFinished::StepFailed(_, _, error) => match world {
+            Some(world) if world.assertion_failed => {
+                End::AssertionFailed(world.failure.clone().unwrap_or_default())
+            }
+            _ => End::SetupFailed(error.to_string()),
+        },
+    }
 }
 
 #[test]
-fn test_every_feature_passes() {
+fn test_selected_scenarios_meet_their_expectation() {
+    let settings = settings();
+    let tags: TagOperation = settings
+        .tags
+        .parse()
+        .unwrap_or_else(|e| panic!("{}: not a tag expression: {e}", settings::TAGS));
+    let options = cli::Opts::<_, _, _, cli::Empty> {
+        tags_filter: Some(tags),
+        ..Default::default()
+    };
     let features = concat!(env!("CARGO_MANIFEST_DIR"), "/features");
-    let summary = futures::executor::block_on(
+    futures::executor::block_on(
         VersionatorWorld::cucumber()
             .with_writer(writer::Basic::stdout().summarized())
-            // The test runner's own arguments (`--exact`, ...) are not
-            // cucumber's; its options stay at their defaults.
-            .with_cli(cli::Opts::<_, _, _, cli::Empty>::default())
+            .after(|feature, _rule, scenario, finished, world| {
+                let id = format!(
+                    "{}:{} {}",
+                    feature
+                        .path
+                        .as_ref()
+                        .map_or_else(String::new, |p| p.display().to_string()),
+                    scenario.position.line,
+                    scenario.name
+                );
+                results::record(Scenario {
+                    id,
+                    end: end_of(finished, world),
+                });
+                async {}.boxed_local()
+            })
+            .with_cli(options)
             .run(features),
     );
-    assert!(
-        !summary.execution_has_failed() && summary.skipped_steps() == 0,
-        "{} steps failed, {} skipped, {} parsing errors",
-        summary.failed_steps(),
-        summary.skipped_steps(),
-        summary.parsing_errors()
+
+    let run = results::recorded();
+    let (passed, failed, skipped) = results::counts(&run);
+    println!(
+        "{} [{}] against {}: {passed} passed, {failed} failed, {skipped} skipped",
+        settings.tags,
+        format!("{:?}", settings.expect).to_lowercase(),
+        settings.binary.display()
     );
+    if let Some(path) = &settings.report {
+        let cwd = process_env::EnvSnapshot::from_process()
+            .cwd()
+            .expect("a working directory");
+        let fs = file_system::Os::new(os::host(), &cwd).expect("the file system");
+        file_system::Fs::write_atomic(
+            &fs,
+            path,
+            results::report(&run).as_bytes(),
+            file_system::Perms::KeepOr(os::Mode::FILE),
+        )
+        .unwrap_or_else(|e| panic!("writing {}: {e}", path.display()));
+    }
+    if let Err(why) = results::judge(settings.expect, &run) {
+        panic!("{why}");
+    }
 }

@@ -33,12 +33,18 @@ presentation = { git = "https://github.com/benjaminabbitt/rust-support", rev = "
 # the binary under test through it.
 process-env = { git = "https://github.com/benjaminabbitt/rust-support", rev = "a23f001a25048d01e67f033770ccbfb6971b45fd" }
 
+# The acceptance harness's scratch filesystem: every file it writes or reads
+# goes through the file-system seam, re-rooted under a temporary directory.
+file-system = { git = "https://github.com/benjaminabbitt/rust-support", rev = "a23f001a25048d01e67f033770ccbfb6971b45fd" }
+os = { git = "https://github.com/benjaminabbitt/rust-support", rev = "a23f001a25048d01e67f033770ccbfb6971b45fd" }
+
 # The command-line parser.
 clap = "4.5"
 
 # The acceptance harness (crates/root/bin/versionator/tests).
 cucumber = "0.21"
 futures = "0.3"
+regex = "1"
 
 [workspace.lints.clippy]
 invisible_characters = "deny"

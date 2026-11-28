@@ -18,6 +18,9 @@ versionator-cli.workspace = true
 
 [dev-dependencies]
 process-env.workspace = true
+file-system.workspace = true
+os.workspace = true
+regex.workspace = true
 cucumber.workspace = true
 futures.workspace = true
 
