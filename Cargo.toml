@@ -25,13 +25,13 @@ versionator-cli = { path = "crates/adapters/driving/cli" }
 
 # rust-support, one repository at one pin: bump every crate's rev together
 # (and rust_support_rev in rust.justfile, which the arch-lint install reads).
-cli-support = { git = "https://github.com/benjaminabbitt/rust-support", rev = "40729526edbf536800266e3d8313e68abf12e0d5" }
-coded-diagnostic = { git = "https://github.com/benjaminabbitt/rust-support", rev = "40729526edbf536800266e3d8313e68abf12e0d5" }
-presentation = { git = "https://github.com/benjaminabbitt/rust-support", rev = "40729526edbf536800266e3d8313e68abf12e0d5" }
+cli-support = { git = "https://github.com/benjaminabbitt/rust-support", rev = "a23f001a25048d01e67f033770ccbfb6971b45fd" }
+coded-diagnostic = { git = "https://github.com/benjaminabbitt/rust-support", rev = "a23f001a25048d01e67f033770ccbfb6971b45fd" }
+presentation = { git = "https://github.com/benjaminabbitt/rust-support", rev = "a23f001a25048d01e67f033770ccbfb6971b45fd" }
 
 # The environment, read once (the clippy.toml rule): the acceptance harness reads
 # the binary under test through it.
-process-env = { git = "https://github.com/benjaminabbitt/rust-support", rev = "40729526edbf536800266e3d8313e68abf12e0d5" }
+process-env = { git = "https://github.com/benjaminabbitt/rust-support", rev = "a23f001a25048d01e67f033770ccbfb6971b45fd" }
 
 # The command-line parser.
 clap = "4.5"

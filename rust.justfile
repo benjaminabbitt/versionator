@@ -24,7 +24,7 @@ import 'gates/arch-gates.just'
 # rust-support, pinned as in Cargo.toml: its arch-lint binary, and where a
 # checkout of it holds the clippy template `lint-clippy-sync` compares with.
 rust_support_url := "https://github.com/benjaminabbitt/rust-support"
-rust_support_rev := "40729526edbf536800266e3d8313e68abf12e0d5"
+rust_support_rev := "a23f001a25048d01e67f033770ccbfb6971b45fd"
 rust_support_checkout := env("RUST_SUPPORT_CHECKOUT", TOP / "../../worktrees/rust-support")
 
 # What gates/os-gates.just takes from this justfile. No crate here names an
