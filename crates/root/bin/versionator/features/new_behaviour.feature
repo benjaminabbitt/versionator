@@ -1,53 +1,96 @@
 Feature: The stamp a build carries
 
-  A build's version is a stamp, a function of where HEAD is. On a version tag
-  with a clean tree it is that tag. Past a tag it is the next patch with a
-  dev pre-release counting the commits and naming the commit, and a dirty
-  tree adds a timestamp, so two builds of one commit never claim to be one
-  artifact: v1.2.3, v1.2.4-dev.5.gabc1234, v1.2.4-dev.5.gabc1234.20261128T143000.
+  A build's version is a stamp, a function of where HEAD is and whether the
+  tree is clean. On a version tag with a clean tree it is that tag, bare.
+  Anything else targets the next patch: a dev pre-release counting the commits
+  since the tag and naming the commit, then a datetime when the tree is dirty.
+  The default template also ships a metadata rule, when: dirty -> dirty, so a
+  dirty stamp ends +dirty; a user can remove the rule, and the JSON always
+  carries dirty.
+
+    v1.2.3
+    v1.2.4-dev.5.gabc1234
+    v1.2.4-dev.5.gabc1234.20261127T143000+dirty
+    v1.2.4-dev.0.gabc1234.20261127T143000+dirty   (on the tag, dirty)
 
   The command that prints the stamp is not settled; `output stamp` is
   assumed. The scenarios stand for the stamp's shapes, not for the command.
 
   Background:
     Given a clean git repository
-    And a VERSION file with prefix "v" and version "1.2.3"
+    And a VERSION file with version "1.2.3"
+    And a committed config file with:
+      """
+      schema_version: 1
+      prefix: v
+      """
     And I create a git tag "v1.2.3"
 
-  @new @assumed @undecided
-  Scenario: HEAD on a version tag stamps as that tag
+  @new @assumed
+  Scenario: HEAD on a version tag, clean, stamps as that tag
     When I run "versionator output stamp"
     Then the exit code should be 0
     And the output should be "v1.2.3"
 
-  @new @assumed @undecided
+  @new @assumed
   Scenario: Commits past the tag stamp as the next patch, dev, with the count and the commit
     Given I create 5 commits with message prefix "chore:"
     When I run "versionator output stamp"
     Then the output should match pattern "^v1\.2\.4-dev\.5\.g[0-9a-f]{7}$"
 
-  @new @assumed @undecided
-  Scenario: A dirty tree adds a timestamp
+  @new @assumed
+  Scenario: A dirty tree adds a datetime and the dirty marker
     Given I create 5 commits with message prefix "chore:"
     And a file "scratch.txt" with content "untracked"
     When I run "versionator output stamp"
-    Then the output should match pattern "^v1\.2\.4-dev\.5\.g[0-9a-f]{7}\.\d{8}T\d{6}$"
+    Then the output should match pattern "^v1\.2\.4-dev\.5\.g[0-9a-f]{7}\.\d{8}T\d{6}\+dirty$"
 
-  @new @assumed @undecided
+  @new @assumed
+  Scenario: A dirty tree on the tag is treated like ahead
+    Given a file "scratch.txt" with content "untracked"
+    When I run "versionator output stamp"
+    Then the output should match pattern "^v1\.2\.4-dev\.0\.g[0-9a-f]{7}\.\d{8}T\d{6}\+dirty$"
+
+  # The rule is configuration, not built in; the key is assumed.
+  @new @assumed
+  Scenario: Removing the dirty rule drops the marker
+    Given a config file with:
+      """
+      schema_version: 1
+      prefix: v
+      stamp:
+        metadata: []
+      """
+    And a file "scratch.txt" with content "untracked"
+    When I run "versionator output stamp"
+    Then the output should match pattern "^v1\.2\.4-dev\.0\.g[0-9a-f]{7}\.\d{8}T\d{6}$"
+
+  @new @assumed
+  Scenario: The JSON carries dirty when the tree is clean
+    When I run "versionator --format json output stamp"
+    Then the output should contain "\"dirty\": false"
+
+  @new @assumed
+  Scenario: The JSON carries dirty when the tree is dirty
+    Given a file "scratch.txt" with content "untracked"
+    When I run "versionator --format json output stamp"
+    Then the output should contain "\"dirty\": true"
+
+  @new @assumed
   Scenario: A tag that is not a version is not the tag the stamp counts from
     Given I create 2 commits with message prefix "chore:"
     And I create a git tag "deploy-1"
     When I run "versionator output stamp"
     Then the output should match pattern "^v1\.2\.4-dev\.2\.g[0-9a-f]{7}$"
 
+  @new @assumed
+  Scenario: An annotated version tag at HEAD counts as the tag
+    Given I create an annotated git tag "v1.2.4"
+    When I run "versionator output stamp"
+    Then the output should be "v1.2.4"
+
   @new
   Scenario: bump on a tagged HEAD has nothing to bump
     When I run "versionator bump"
     Then the exit code should be 0
     And the VERSION should have version "1.2.3"
-
-  @new
-  Scenario: An annotated version tag at HEAD counts as the tag
-    Given I create an annotated git tag "v1.2.4"
-    When I run "versionator output stamp"
-    Then the output should be "v1.2.4"

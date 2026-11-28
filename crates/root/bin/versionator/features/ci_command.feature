@@ -5,96 +5,109 @@ Feature: CI/CD Output Formats
 
   Background:
     Given a clean git repository
-    And a VERSION file with prefix "v" and version "2.5.3"
+    And a VERSION file with version "2.5.3"
+    And a committed config file with:
+      """
+      schema_version: 1
+      prefix: v
+      """
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>
+  @changed
   Scenario: Shell format output
-    When I run "versionator output ci --format=shell"
+    When I run "versionator output ci --provider shell"
     Then the exit code should be 0
     And the output should contain 'export VERSION="v2.5.3"'
     And the output should contain 'export VERSION_MAJOR="2"'
     And the output should contain 'export VERSION_MINOR="5"'
     And the output should contain 'export VERSION_PATCH="3"'
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>
+  @changed
   Scenario: GitLab CI format output
-    When I run "versionator output ci --format=gitlab"
+    When I run "versionator output ci --provider gitlab"
     Then the exit code should be 0
     And the output should contain "VERSION=v2.5.3"
     And the output should contain "VERSION_MAJOR=2"
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>
+  @changed
   Scenario: Azure DevOps format output
-    When I run "versionator output ci --format=azure"
+    When I run "versionator output ci --provider azure"
     Then the exit code should be 0
     And the output should contain "##vso[task.setvariable variable=VERSION]v2.5.3"
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>
+  @changed
   Scenario: Jenkins format output
-    When I run "versionator output ci --format=jenkins"
+    When I run "versionator output ci --provider jenkins"
     Then the exit code should be 0
     And the output should contain "VERSION=v2.5.3"
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>
+  @changed
   Scenario: GitHub Actions format output
-    When I run "versionator output ci --format=github"
+    When I run "versionator output ci --provider github"
     Then the exit code should be 0
     And the output should contain "VERSION=v2.5.3"
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>
+  @changed
   Scenario: CircleCI format output
-    When I run "versionator output ci --format=circleci"
+    When I run "versionator output ci --provider circleci"
     Then the exit code should be 0
     And the output should contain 'export VERSION="v2.5.3"'
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>
+  @changed
   Scenario: Variable prefix
-    When I run "versionator output ci --format=shell --prefix=MYAPP_"
+    When I run "versionator output ci --provider shell --prefix=MYAPP_"
     Then the exit code should be 0
     And the output should contain 'export MYAPP_VERSION="v2.5.3"'
     And the output should contain 'export MYAPP_VERSION_MAJOR="2"'
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>
+  @changed
   Scenario: Output to file
-    When I run "versionator output ci --format=shell --output=version.env"
+    When I run "versionator output ci --provider shell --output=version.env"
     Then the exit code should be 0
     And the file "version.env" should exist
     And the file "version.env" should contain 'export VERSION="v2.5.3"'
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>
+  @changed
   Scenario: CI includes git info
-    When I run "versionator output ci --format=shell"
+    When I run "versionator output ci --provider shell"
     Then the output should contain "GIT_SHA="
     And the output should contain "GIT_SHA_SHORT="
     And the output should contain "GIT_BRANCH="
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>
+  @changed
   Scenario: CI includes build number
     Given I create a git tag "v2.5.3"
     When I create a commit with message "feat: new commit"
-    And I run "versionator output ci --format=shell"
+    And I run "versionator output ci --provider shell"
     Then the output should contain 'BUILD_NUMBER="1"'
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>; the VERSION file is bare, the prefix is config's
+  @changed
   Scenario: CI with prerelease version
-    Given a VERSION file with prefix "v", version "2.5.3" and prerelease "alpha.1"
-    When I run "versionator output ci --format=shell"
+    Given a VERSION file with prefix "", version "2.5.3" and prerelease "alpha.1"
+    When I run "versionator output ci --provider shell"
     Then the output should contain 'VERSION_PRERELEASE="alpha.1"'
 
-  # note: kept as written: the Go flag --format=<provider> collides with the global --format json|text; the new spelling is undecided
-  @parity @undecided
+  # changed: output ci --format=<provider> is --provider <name>; the VERSION file is bare, the prefix is config's
+  @changed
   Scenario: CI with metadata version
-    Given a VERSION file with prefix "v", version "2.5.3" and metadata "build.42"
-    When I run "versionator output ci --format=shell"
+    Given a VERSION file with prefix "", version "2.5.3" and metadata "build.42"
+    When I run "versionator output ci --provider shell"
     Then the output should contain 'VERSION_METADATA="build.42"'
+
+  # No --provider: the provider is read from the CI environment.
+  @new
+  Scenario: The provider is detected from the CI environment when omitted
+    Given the environment variable "TF_BUILD" is "True"
+    When I run "versionator output ci"
+    Then the exit code should be 0
+    And the output should contain "##vso[task.setvariable variable=VERSION]v2.5.3"

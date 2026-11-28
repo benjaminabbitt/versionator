@@ -28,43 +28,63 @@ scenario's end).
 
 | Tag | Meaning | Scenarios |
 |---|---|---|
-| `@parity` | Same behaviour as the Go build; passes against it. | 154 |
-| `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 55 (45 rewritten from Go, 10 written new) |
+| `@parity` | Same behaviour as the Go build; passes against it. | 138 |
+| `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 63 (46 rewritten from Go, 17 written new) |
 | `@bugfix` | One of the five known Go bugs; expected to fail against the Go build. | 5 |
-| `@new` | Behaviour the Go build does not have. | 6 |
+| `@new` | Behaviour the Go build does not have. | 19 |
 | `@smoke` | The harness's own check that it is wired to a binary. | 1 |
-| `@assumed` | The new form is assumed (the Go name kept, or a value word guessed); see the mapping table. | 56 |
-| `@undecided` | The form depends on a decision not yet made (the stamp's command, the CI provider flag). | 17 |
+| `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 33 |
 | `@slow` | Slow in the Go suite; kept. | 1 |
 
-Go scenarios: 154 ported, 45 changed, 0 dropped. Seven Go scenarios never ran
-in the Go suite: a step's quoted text held escaped quotes (`the output should
-contain "\"name\": ..."`) or a step was never defined (`an uncommitted file`),
-and godog's non-strict mode reports such a scenario as undefined and passes.
-The harness's step patterns take text to the last quote and it defines the
-missing step, so those seven run: six pass against the Go build as `@parity`,
-and the seventh (the schema's global flags) is `@changed`.
+Go scenarios: 135 ported, 46 changed, 18 dropped (199). No scenario is
+`@undecided`: the five open decisions are settled and recorded below.
+
+Seven Go scenarios never ran in the Go suite: a step's quoted text held
+escaped quotes (`the output should contain "\"name\": ..."`) or a step was
+never defined (`an uncommitted file`), and godog's non-strict mode reports such
+a scenario as undefined and passes. The harness's step patterns take text to the
+last quote and it defines the missing step, so those seven run: six pass against
+the Go build as `@parity`, and the seventh (the schema's global flags) is
+`@changed`.
+
+Fixtures that write a prefixed VERSION (`a VERSION file with prefix "v"`) stay
+as they are where the scenario does not depend on the prefix: a prefixed VERSION
+is still read, with a warning. Where the assertion is about the prefix (the
+CI variables, `config prefix`, `output version`), the scenario is `@changed`
+and uses a bare VERSION with the prefix in config.
+
+## Decisions
+
+| Task | Decision | Where it shows |
+|---|---|---|
+| unlovely-referee | VERSION is bare SemVer. The prefix comes only from config or the template. A prefixed VERSION is read with a warning and a fix that rewrites it bare; `v1.2.3` with prefix `v` renders `v1.2.3`, never `vv1.2.3`. | `version_prefix.feature`; `config prefix` and `output version` scenarios are `@changed`; the CI scenarios use a bare VERSION and `prefix: v` in config. |
+| subsonic-gentleman | One model: VERSION holds the declared pre-release (`1.3.0-rc.1`), stamp rules append identifiers after it. The stable/generated split, `--force` gating and the per-call `--prerelease`/`--metadata` options are dropped; `config prerelease\|metadata` shrinks to what remains; old keys migrate on read. | 18 Go scenarios dropped, 21 `@changed` without configuration; `declared_prerelease.feature`; `changed_behaviour.feature` (the removed options are refused, old keys are read). |
+| cryptic-camisole | While major is 0 a breaking change bumps the minor (0.4.2 -> 0.5.0) and a feature the patch; `bump.pre_1_0: unstable\|strict`, default `unstable` (key name assumed); `+semver:major` forces 1.0.0. | `bump_pre_1_0.feature`: `@changed` where the Go build differs, `@parity` where it agrees (1.4.2, `+semver:major`, a fix). |
+| crying-tarnish | A dirty tree on a tag is treated like ahead: `v1.2.4-dev.0.g<hash>.<datetime>`. Only on-tag and clean is bare `v1.2.3`. | `new_behaviour.feature`. |
+| pushy-pasture | `+dirty` is a configurable metadata rule (`when: dirty -> dirty`) in the default template, removable; the JSON always carries `dirty`. | `new_behaviour.feature` (the config spelling of removing the rule is assumed). |
+| CI flag | `output ci --format=<provider>` is `--provider <name>`, detected from the CI environment when omitted. | `ci_command.feature`: all 12 `@changed`, plus the detection scenario. |
 
 ## Command mapping
 
-`settled` is in the plan; `assumed` is this checklist's guess, kept where the
-plan does not say, and `@assumed` marks the scenarios that use it. Nothing
-below is implemented yet.
+`settled` is in a recorded decision or the plan; `assumed` is this checklist's
+guess, and `@assumed` marks the scenarios that use it. Nothing below is
+implemented yet.
 
 | Go | Rust | |
 |---|---|---|
 | `--format` only on `output ci` (`shell`, `github`, ...) | global `--format json\|text`, json when stdout is not a terminal | settled |
-| `output ci --format=<provider>` | the provider's spelling is open: `--format` now means json or text | undecided; scenarios keep the Go text, tagged `@undecided` |
+| `output ci --format=<provider>` | `output ci --provider <name>`; detected from the CI environment when omitted | settled |
 | exit code 1 for any error | 0; 16-31 successes with `--detailed-exitcode`; 32-47 failures; 48-63 refusals (usage errors are 48) | settled |
 | `dirty.ignoreUntracked: true` | `dirty.counts: tracked` (`all` is the default) | settled |
 | `release.createBranch: true\|false` | `release.branch: create\|none` | settled |
-| `prerelease.stable` / `metadata.stable`: `true\|false` | `prerelease.source` / `metadata.source` | key settled; values `file` (the VERSION file holds it) and `template` assumed |
-| `config prerelease stable [true\|false]` (and `metadata`) | `config prerelease source [file\|template]` | assumed |
-| `config prerelease status` prints `Stable: true` | prints `Source: file` | assumed |
-| `set prerelease ... ` refusal names `stable: false` | names `source: template` | assumed |
 | config files carry no version | `schema_version: 1` | settled |
-| `--ignore-untracked` | unchanged | assumed |
-| `--log-format` | gone with the logger; `support schema` lists `format` and `detailed-exitcode` as global flags | assumed |
+| a prefix in the VERSION file (`v1.2.3`), `config prefix` writes it there, `--prefix` | the prefix is config's: `config prefix set v` writes `prefix: v`; a prefixed VERSION is read with a warning and a fix; no `--prefix` on `output version` | settled (the flag's removal assumed) |
+| `prerelease.stable` / `metadata.stable`, `template`, `git.hashLength` | gone; migrated on read | settled |
+| `config prerelease\|metadata set\|clear` refused unless stable; `--force` | never refused; `--force` is gone (refused as a usage error, 48) | settled |
+| `config prerelease\|metadata stable [true\|false]`, `template` | gone | settled |
+| `config prerelease\|metadata status` prints `Stable:` and `Template:` | `status` stays and prints the declared value | assumed |
+| `output version\|emit --prerelease[=t]`, `--metadata[=t]` | gone | settled |
+| bump: a breaking change is always major | while major is 0, minor; a feature is patch; `bump.pre_1_0: unstable\|strict` | settled (the key's name assumed, as the task says) |
 | `bump` amends the last commit; `bump --no-amend` | `bump` never amends; `--no-amend` is gone | settled (the flag's removal assumed) |
 | `set` | never amends | settled |
 | `bump` counts from the last tag of any name; adds to the VERSION file | counts from the last version tag; computes from it, so a second run changes nothing | settled (`@bugfix`) |
@@ -72,12 +92,17 @@ below is implemented yet.
 | `output version -t` leaves pre-release and metadata out | renders what `output emit -t` renders | settled (`@bugfix`) |
 | config edits rewrite the file, dropping comments | edits keep comments | settled (`@bugfix`) |
 | `init hook [--uninstall]` | no init hook; the word is refused (48) | settled |
-| no stamp | `output stamp`: `v1.2.3` on a tag; `v1.2.4-dev.5.gabc1234`; a dirty tree appends `.YYYYMMDDTHHMMSS` | shape settled; the command is assumed |
+| `--ignore-untracked` | unchanged | assumed |
+| `--log-format` | gone with the logger; `support schema` lists `format` and `detailed-exitcode` as global flags | assumed |
+| no stamp | `output stamp`: `v1.2.3` on a clean tag; `v1.2.4-dev.5.gabc1234`; a dirty tree appends `.<datetime>` and `+dirty`; on a tag and dirty, `v1.2.4-dev.0.g<hash>.<datetime>+dirty`; after a declared pre-release `v1.3.0-rc.1.gabc1234` | shapes settled; the command is assumed |
+| the dirty rule | a metadata rule in the stamp template; removing it drops `+dirty` (`stamp.metadata: []` assumed); JSON always carries `dirty` | rule settled; its spelling assumed |
 | `output version\|emit`, `config custom\|vars\|prefix`, `init`, `support schema\|completion`, `release`, `bump` and its levels | unchanged | assumed |
 
 Output wording (`not clean`, `already exists`, `unsupported`, `Would bump`) is
 carried over as written: Rust messages come from Fluent catalogs and the
-scenarios say what they must still contain.
+scenarios say what they must still contain. The prefixed-VERSION warning's
+wording is not fixed: its scenario asks only that the error output names the
+VERSION and a fix.
 
 ## Go scenarios
 
@@ -95,18 +120,18 @@ scenarios say what they must still contain.
 | bump_command.feature | Dry run shows what would happen | @parity | ported | |
 | bump_command.feature | Bump respects semver-only mode | @parity | ported | |
 | bump_command.feature | Bump respects conventional-only mode | @parity | ported | |
-| ci_command.feature | Shell format output | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | GitLab CI format output | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | Azure DevOps format output | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | Jenkins format output | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | GitHub Actions format output | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | CircleCI format output | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | Variable prefix | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | Output to file | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | CI includes git info | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | CI includes build number | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | CI with prerelease version | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
-| ci_command.feature | CI with metadata version | @parity @undecided | ported | kept as written: the Go flag --format=<provider> collides with the global --format json\|text; the new spelling is undecided |
+| ci_command.feature | Shell format output | @changed | changed | output ci --format=<provider> is --provider <name> |
+| ci_command.feature | GitLab CI format output | @changed | changed | output ci --format=<provider> is --provider <name> |
+| ci_command.feature | Azure DevOps format output | @changed | changed | output ci --format=<provider> is --provider <name> |
+| ci_command.feature | Jenkins format output | @changed | changed | output ci --format=<provider> is --provider <name> |
+| ci_command.feature | GitHub Actions format output | @changed | changed | output ci --format=<provider> is --provider <name> |
+| ci_command.feature | CircleCI format output | @changed | changed | output ci --format=<provider> is --provider <name> |
+| ci_command.feature | Variable prefix | @changed | changed | output ci --format=<provider> is --provider <name> |
+| ci_command.feature | Output to file | @changed | changed | output ci --format=<provider> is --provider <name> |
+| ci_command.feature | CI includes git info | @changed | changed | output ci --format=<provider> is --provider <name> |
+| ci_command.feature | CI includes build number | @changed | changed | output ci --format=<provider> is --provider <name> |
+| ci_command.feature | CI with prerelease version | @changed | changed | output ci --format=<provider> is --provider <name>; the VERSION file is bare, the prefix is config's |
+| ci_command.feature | CI with metadata version | @changed | changed | output ci --format=<provider> is --provider <name>; the VERSION file is bare, the prefix is config's |
 | cli_schema.feature | Generate JSON schema | @parity @assumed | ported | |
 | cli_schema.feature | Schema includes version command | @parity @assumed | ported | |
 | cli_schema.feature | Schema includes global flags | @changed @assumed | changed | the global flags are --format and --detailed-exitcode; --log-format is gone with the logger |
@@ -179,45 +204,45 @@ scenarios say what they must still contain.
 | integration.feature | Version injection for Python project | @parity | ported | |
 | integration.feature | Version injection for Go project | @parity | ported | |
 | integration.feature | Pre-release workflow | @parity | ported | |
-| integration.feature | Build metadata workflow | @parity | ported | |
-| integration.feature | Configuration file usage | @parity | ported | |
+| integration.feature | Build metadata workflow | @parity | ported | the --metadata flag is gone; the template alone renders |
+| integration.feature | Configuration file usage | | dropped | metadata.template and the --prefix/--metadata flags go with the stable/generated split; the +dirty rule is the one configured metadata |
 | integration.feature | Custom variables in template | @parity | ported | |
 | integration.feature | Override custom variables via CLI | @parity | ported | |
 | integration.feature | Multi-commit release cycle | @parity @slow | ported | |
-| prerelease_metadata.feature | Set prerelease when stable is true | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| prerelease_metadata.feature | Clear prerelease when stable is true | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| prerelease_metadata.feature | Prerelease status shows stable mode | @changed @assumed | changed | status reports Source, not Stable |
-| prerelease_metadata.feature | Prerelease status shows dynamic mode | @changed @assumed | changed | status reports Source, not Stable |
-| prerelease_metadata.feature | Set prerelease template | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| prerelease_metadata.feature | Set metadata when stable is true | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| prerelease_metadata.feature | Clear metadata when stable is true | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| prerelease_metadata.feature | Metadata status shows stable mode | @changed @assumed | changed | status reports Source, not Stable |
-| prerelease_metadata.feature | Metadata status shows dynamic mode | @changed @assumed | changed | status reports Source, not Stable |
-| prerelease_metadata.feature | Set metadata template when stable is true | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| prerelease_metadata.feature | Full SemVer with prerelease and metadata | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| prerelease_metadata.feature | Prerelease with dots separator | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| prerelease_metadata.feature | Metadata with dots separator | @changed @assumed | changed | stable: true\|false is source: file\|template |
+| prerelease_metadata.feature | Set prerelease when stable is true | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| prerelease_metadata.feature | Clear prerelease when stable is true | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| prerelease_metadata.feature | Prerelease status shows stable mode | @changed @assumed | changed | status stays and reports the declared pre-release (assumed); there is no stable mode |
+| prerelease_metadata.feature | Prerelease status shows dynamic mode | | dropped | the stable/generated split is gone: the VERSION file holds the declared pre-release and stamp rules append identifiers after it |
+| prerelease_metadata.feature | Set prerelease template | | dropped | config prerelease template sets the generated template; the template is gone and set covers the declared value |
+| prerelease_metadata.feature | Set metadata when stable is true | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| prerelease_metadata.feature | Clear metadata when stable is true | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| prerelease_metadata.feature | Metadata status shows stable mode | @changed @assumed | changed | status stays and reports the declared metadata (assumed); there is no stable mode |
+| prerelease_metadata.feature | Metadata status shows dynamic mode | | dropped | the stable/generated split is gone: the VERSION file holds the declared pre-release and stamp rules append identifiers after it |
+| prerelease_metadata.feature | Set metadata template when stable is true | | dropped | config metadata template sets the generated template; the template is gone and set covers the declared value |
+| prerelease_metadata.feature | Full SemVer with prerelease and metadata | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| prerelease_metadata.feature | Prerelease with dots separator | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| prerelease_metadata.feature | Metadata with dots separator | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
 | shell_completion.feature | Generate bash completion | @parity | ported | |
 | shell_completion.feature | Generate zsh completion | @parity | ported | |
 | shell_completion.feature | Generate fish completion | @parity | ported | |
 | shell_completion.feature | Generate powershell completion | @parity | ported | |
 | shell_completion.feature | Invalid shell returns error | @parity | ported | |
 | shell_completion.feature | No shell argument returns error | @parity | ported | |
-| stability.feature | Default stability is false for both prerelease and metadata | @changed @assumed | changed | the default source is the template; read with config <kind> source |
-| stability.feature | Default templates are applied when stable is false | @changed @assumed @undecided | changed | stable: true\|false is source: file\|template |
-| stability.feature | Set prerelease stability to true | @changed @assumed | changed | config <kind> source file replaces config <kind> stable true |
-| stability.feature | Set metadata stability to true | @changed @assumed | changed | config <kind> source file replaces config <kind> stable true |
-| stability.feature | Set prerelease succeeds when stable is true | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| stability.feature | Set prerelease fails when stable is false | @changed @assumed | changed | the refusal names the key: source |
-| stability.feature | Set prerelease with force sets template when stable is false | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| stability.feature | Set metadata succeeds when stable is true | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| stability.feature | Set metadata fails when stable is false | @changed @assumed | changed | the refusal names the key: source |
-| stability.feature | Set metadata with force sets template when stable is false | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| stability.feature | Clear prerelease succeeds when stable is true | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| stability.feature | Clear prerelease fails when stable is false | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| stability.feature | Emit uses templates when stable is false | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| stability.feature | Emit uses VERSION file when stable is true | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| stability.feature | Mixed stability - prerelease stable, metadata dynamic | @changed @assumed | changed | stable: true\|false is source: file\|template |
+| stability.feature | Default stability is false for both prerelease and metadata | | dropped | the stable/generated split is gone: the VERSION file holds the declared pre-release and stamp rules append identifiers after it |
+| stability.feature | Default templates are applied when stable is false | | dropped | the stable/generated split is gone: the VERSION file holds the declared pre-release and stamp rules append identifiers after it |
+| stability.feature | Set prerelease stability to true | | dropped | there is no stability to set: the stable/generated split is gone: the VERSION file holds the declared pre-release and stamp rules append identifiers after it |
+| stability.feature | Set metadata stability to true | | dropped | there is no stability to set: the stable/generated split is gone: the VERSION file holds the declared pre-release and stamp rules append identifiers after it |
+| stability.feature | Set prerelease succeeds when stable is true | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| stability.feature | Set prerelease fails when stable is false | | dropped | set is never refused: no stable/generated split, no --force gating |
+| stability.feature | Set prerelease with force sets template when stable is false | | dropped | --force gating and the generated template are gone |
+| stability.feature | Set metadata succeeds when stable is true | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| stability.feature | Set metadata fails when stable is false | | dropped | set is never refused: no stable/generated split, no --force gating |
+| stability.feature | Set metadata with force sets template when stable is false | | dropped | --force gating and the generated template are gone |
+| stability.feature | Clear prerelease succeeds when stable is true | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| stability.feature | Clear prerelease fails when stable is false | | dropped | clear is never refused: no stable/generated split |
+| stability.feature | Emit uses templates when stable is false | | dropped | the stable/generated split is gone: the VERSION file holds the declared pre-release and stamp rules append identifiers after it |
+| stability.feature | Emit uses VERSION file when stable is true | @changed | changed | emit uses the VERSION file's pre-release; no configuration |
+| stability.feature | Mixed stability - prerelease stable, metadata dynamic | | dropped | the stable/generated split is gone: the VERSION file holds the declared pre-release and stamp rules append identifiers after it |
 | version_discovery.feature | Find VERSION file in current directory | @parity | ported | |
 | version_discovery.feature | Find VERSION file in parent directory | @parity | ported | |
 | version_discovery.feature | Find VERSION file in grandparent directory | @parity | ported | |
@@ -232,15 +257,15 @@ scenarios say what they must still contain.
 | version_emission.feature | Emit JSON format | @parity | ported | |
 | version_emission.feature | Emit Go format | @parity | ported | |
 | version_emission.feature | Emit to file | @parity | ported | |
-| version_emission.feature | Emit with prerelease template | @parity | ported | |
-| version_emission.feature | Emit with metadata template | @parity | ported | |
+| version_emission.feature | Emit with prerelease template | | dropped | --prerelease[=template] is gone: the VERSION file holds the pre-release |
+| version_emission.feature | Emit with metadata template | | dropped | --metadata[=template] is gone: the VERSION file holds the metadata |
 | version_emission.feature | Emit custom template | @parity | ported | |
 | version_emission.feature | Emit dump template | @parity | ported | |
 | version_emission.feature | Emit dump to file | @parity | ported | |
 | version_emission.feature | Emit with template file | @parity | ported | |
 | version_emission.feature | Emit all supported formats (16 examples) | @parity | ported | |
 | version_management.feature | Display current version | @parity | ported | |
-| version_management.feature | Display version with prefix | @parity | ported | |
+| version_management.feature | Display version with prefix | @changed | changed | the prefix comes from config, not from the VERSION file or a --prefix flag |
 | version_management.feature | Increment major version | @parity | ported | |
 | version_management.feature | Increment minor version | @parity | ported | |
 | version_management.feature | Increment patch version | @parity | ported | |
@@ -248,23 +273,23 @@ scenarios say what they must still contain.
 | version_management.feature | Major reset resets minor and patch | @parity | ported | |
 | version_management.feature | Minor reset resets patch | @parity | ported | |
 | version_management.feature | Version with custom template | @parity | ported | |
-| version_management.feature | Set prefix | @parity | ported | |
-| version_management.feature | Clear prefix | @parity | ported | |
-| version_management.feature | Set prerelease | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| version_management.feature | Set prerelease with identifier | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| version_management.feature | Clear prerelease | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| version_management.feature | Set metadata | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| version_management.feature | Clear metadata | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| version_management.feature | Version with prerelease | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| version_management.feature | Version with metadata | @changed @assumed | changed | stable: true\|false is source: file\|template |
-| version_management.feature | Version with prerelease and metadata | @changed @assumed | changed | stable: true\|false is source: file\|template |
+| version_management.feature | Set prefix | @changed | changed | the prefix is config's, never the VERSION file's |
+| version_management.feature | Clear prefix | @changed | changed | the prefix is config's, never the VERSION file's |
+| version_management.feature | Set prerelease | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| version_management.feature | Set prerelease with identifier | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| version_management.feature | Clear prerelease | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| version_management.feature | Set metadata | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| version_management.feature | Clear metadata | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| version_management.feature | Version with prerelease | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| version_management.feature | Version with metadata | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
+| version_management.feature | Version with prerelease and metadata | @changed | changed | the VERSION file holds the declared pre-release and metadata; set and clear need no configuration |
 | version_management.feature | Incrementing clears prerelease | @parity | ported | |
 | version_management.feature | Decrement major version | @parity | ported | |
 | version_management.feature | Decrement minor version | @parity | ported | |
 | version_management.feature | Decrement patch version | @parity | ported | |
 | version_management.feature | Decrement using short alias | @parity | ported | |
 | version_management.feature | Cannot decrement below zero | @parity | ported | |
-| version_management.feature | Enable prefix with default value | @parity | ported | |
+| version_management.feature | Enable prefix with default value | @changed | changed | the prefix is config's, never the VERSION file's |
 | version_management.feature | Prefix status when enabled | @parity | ported | |
 | version_management.feature | Prefix status when disabled | @parity | ported | |
 
@@ -272,6 +297,7 @@ scenarios say what they must still contain.
 
 | Feature | Scenario | Tags |
 |---|---|---|
+| ci_command.feature | The provider is detected from the CI environment when omitted | @new |
 | bugfixes.feature | Running bump twice over the same commits bumps once | @bugfix |
 | bugfixes.feature | release --force moves an existing tag to HEAD | @bugfix |
 | bugfixes.feature | A tag that is not a version is not the last release | @bugfix |
@@ -287,10 +313,32 @@ scenarios say what they must still contain.
 | changed_behaviour.feature | A decrement below zero fails in the 32-47 block | @changed @assumed |
 | changed_behaviour.feature | There is no init hook | @changed |
 | changed_behaviour.feature | --detailed-exitcode makes a success 16 | @changed @assumed |
-| new_behaviour.feature | HEAD on a version tag stamps as that tag | @new @assumed @undecided |
-| new_behaviour.feature | Commits past the tag stamp as the next patch, dev, with the count and the commit | @new @assumed @undecided |
-| new_behaviour.feature | A dirty tree adds a timestamp | @new @assumed @undecided |
-| new_behaviour.feature | A tag that is not a version is not the tag the stamp counts from | @new @assumed @undecided |
+| changed_behaviour.feature | --force is gone: set is never gated | @changed |
+| changed_behaviour.feature | The per-call --prerelease option is gone | @changed |
+| changed_behaviour.feature | The per-call --metadata option is gone | @changed |
+| changed_behaviour.feature | A configuration with the old stable and template keys is read | @new |
+| new_behaviour.feature | HEAD on a version tag, clean, stamps as that tag | @new @assumed |
+| new_behaviour.feature | Commits past the tag stamp as the next patch, dev, with the count and the commit | @new @assumed |
+| new_behaviour.feature | A dirty tree adds a datetime and the dirty marker | @new @assumed |
+| new_behaviour.feature | A dirty tree on the tag is treated like ahead | @new @assumed |
+| new_behaviour.feature | Removing the dirty rule drops the marker | @new @assumed |
+| new_behaviour.feature | The JSON carries dirty when the tree is clean | @new @assumed |
+| new_behaviour.feature | The JSON carries dirty when the tree is dirty | @new @assumed |
+| new_behaviour.feature | A tag that is not a version is not the tag the stamp counts from | @new @assumed |
+| new_behaviour.feature | An annotated version tag at HEAD counts as the tag | @new @assumed |
 | new_behaviour.feature | bump on a tagged HEAD has nothing to bump | @new |
-| new_behaviour.feature | An annotated version tag at HEAD counts as the tag | @new |
+| declared_prerelease.feature | On the tag the stamp is the declared version | @new @assumed |
+| declared_prerelease.feature | Commits past the tag append the commit after the pre-release | @new @assumed |
+| declared_prerelease.feature | A dirty tree appends the datetime and the dirty marker | @new @assumed |
+| version_prefix.feature | A prefixed VERSION with the prefix in config renders it once | @new |
+| version_prefix.feature | A prefixed VERSION is read with a warning and a fix | @new @assumed |
+| version_prefix.feature | A bare VERSION is read without a warning | @new |
+| version_prefix.feature | The prefix in config is applied to a bare VERSION | @new |
+| bump_pre_1_0.feature | A breaking change at 0.4.2 bumps the minor | @changed |
+| bump_pre_1_0.feature | A feature at 0.4.2 bumps the patch | @changed |
+| bump_pre_1_0.feature | A fix at 0.4.2 bumps the patch | @parity |
+| bump_pre_1_0.feature | +semver:major at 0.4.2 forces 1.0.0 | @parity |
+| bump_pre_1_0.feature | Strict mode at 0.4.2 reads a breaking change as major | @changed @assumed |
+| bump_pre_1_0.feature | Strict mode at 0.4.2 bumps the minor for a feature | @changed @assumed |
+| bump_pre_1_0.feature | A breaking change at 1.4.2 bumps the major | @parity |
 | smoke.feature | The binary reports its version | @smoke |

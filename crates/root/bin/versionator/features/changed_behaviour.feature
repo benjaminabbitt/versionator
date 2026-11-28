@@ -75,3 +75,40 @@ Feature: The Rust CLI's conventions
   Scenario: --detailed-exitcode makes a success 16
     When I run "versionator --detailed-exitcode output version"
     Then the exit code should be 16
+
+  # Go: set on a generated pre-release is refused unless --force.
+  @changed
+  Scenario: --force is gone: set is never gated
+    When I run "versionator config prerelease set alpha --force"
+    Then the exit code should be 48
+
+  # Go: --prerelease[=template] renders a pre-release into one call.
+  @changed
+  Scenario: The per-call --prerelease option is gone
+    When I run "versionator output version --prerelease alpha"
+    Then the exit code should be 48
+
+  @changed
+  Scenario: The per-call --metadata option is gone
+    When I run "versionator output version --metadata build.1"
+    Then the exit code should be 48
+
+  # The old keys migrate on read: the file is read, never refused, never
+  # rewritten.
+  @new
+  Scenario: A configuration with the old stable and template keys is read
+    Given a config file with:
+      """
+      prerelease:
+        template: "dev"
+        stable: false
+      metadata:
+        template: "build"
+        stable: false
+        git:
+          hashLength: 12
+      """
+    When I run "versionator output version"
+    Then the exit code should be 0
+    And the output should be "1.0.0"
+

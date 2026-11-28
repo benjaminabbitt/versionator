@@ -13,10 +13,16 @@ Feature: Version Management
     Then the output should be "1.0.0"
     And the exit code should be 0
 
-  @parity
+  # changed: the prefix comes from config, not from the VERSION file or a --prefix flag
+  @changed
   Scenario: Display version with prefix
-    Given a VERSION file with prefix "v" and version "1.2.3"
-    When I run "versionator output version -t '{{Prefix}}{{MajorMinorPatch}}' --prefix"
+    Given a VERSION file with version "1.2.3"
+    And a committed config file with:
+      """
+      schema_version: 1
+      prefix: v
+      """
+    When I run "versionator output version -t '{{Prefix}}{{MajorMinorPatch}}'"
     Then the output should be "v1.2.3"
     And the exit code should be 0
 
@@ -66,116 +72,73 @@ Feature: Version Management
     When I run "versionator output version -t '{{Major}}.{{Minor}}'"
     Then the output should be "2.1"
 
-  @parity
+  # changed: the prefix is config's, never the VERSION file's
+  @changed
   Scenario: Set prefix
     When I run "versionator config prefix set v"
-    Then the VERSION should have prefix "v"
-
-  @parity
-  Scenario: Clear prefix
-    Given a VERSION file with prefix "v" and version "1.0.0"
-    When I run "versionator config prefix disable"
     Then the VERSION should have prefix ""
+    And the file ".versionator.yaml" should contain "prefix: v"
 
-  # changed: stable: true|false is source: file|template
-  @changed @assumed
-  Scenario: Set prerelease
-    Given a config file with:
+  # changed: the prefix is config's, never the VERSION file's
+  @changed
+  Scenario: Clear prefix
+    Given a committed config file with:
       """
       schema_version: 1
-      prerelease:
-        source: file
+      prefix: v
       """
+    When I run "versionator config prefix disable"
+    Then the file ".versionator.yaml" should not contain "prefix: v"
+
+  # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
+  @changed
+  Scenario: Set prerelease
     When I run "versionator config prerelease set alpha"
     Then the VERSION should have prerelease "alpha"
 
-  # changed: stable: true|false is source: file|template
-  @changed @assumed
+  # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
+  @changed
   Scenario: Set prerelease with identifier
-    Given a config file with:
-      """
-      schema_version: 1
-      prerelease:
-        source: file
-      """
     When I run "versionator config prerelease set beta.1"
     Then the VERSION should have prerelease "beta.1"
 
-  # changed: stable: true|false is source: file|template
-  @changed @assumed
+  # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
+  @changed
   Scenario: Clear prerelease
     Given a VERSION file with prefix "v", version "1.0.0" and prerelease "alpha"
-    And a config file with:
-      """
-      schema_version: 1
-      prerelease:
-        source: file
-      """
     When I run "versionator config prerelease clear"
     Then the VERSION should have prerelease ""
 
-  # changed: stable: true|false is source: file|template
-  @changed @assumed
+  # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
+  @changed
   Scenario: Set metadata
-    Given a config file with:
-      """
-      schema_version: 1
-      metadata:
-        source: file
-      """
     When I run "versionator config metadata set build.123"
     Then the VERSION should have metadata "build.123"
 
-  # changed: stable: true|false is source: file|template
-  @changed @assumed
+  # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
+  @changed
   Scenario: Clear metadata
     Given a VERSION file with prefix "v", version "1.0.0" and metadata "build.456"
-    And a config file with:
-      """
-      schema_version: 1
-      metadata:
-        source: file
-      """
     When I run "versionator config metadata clear"
     Then the VERSION should have metadata ""
 
-  # changed: stable: true|false is source: file|template
-  @changed @assumed
+  # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
+  @changed
   Scenario: Version with prerelease
-    Given a config file with:
-      """
-      schema_version: 1
-      prerelease:
-        source: file
-      """
     When I run "versionator config prerelease set rc.1"
     And I run "versionator output version"
     Then the output should be "1.0.0-rc.1"
 
-  # changed: stable: true|false is source: file|template
-  @changed @assumed
+  # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
+  @changed
   Scenario: Version with metadata
-    Given a config file with:
-      """
-      schema_version: 1
-      metadata:
-        source: file
-      """
     When I run "versionator config metadata set 20241212"
     And I run "versionator output version"
     Then the output should be "1.0.0+20241212"
 
-  # changed: stable: true|false is source: file|template
-  @changed @assumed
+  # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
+  @changed
   Scenario: Version with prerelease and metadata
-    Given a config file with:
-      """
-      schema_version: 1
-      prerelease:
-        source: file
-      metadata:
-        source: file
-      """
     When I run "versionator config prerelease set alpha"
     And I run "versionator config metadata set build.1"
     And I run "versionator output version"
@@ -224,10 +187,12 @@ Feature: Version Management
     Then the exit code should not be 0
 
   # Prefix enable/status scenarios
-  @parity
+  # changed: the prefix is config's, never the VERSION file's
+  @changed
   Scenario: Enable prefix with default value
     When I run "versionator config prefix enable"
-    Then the VERSION should have prefix "v"
+    Then the VERSION should have prefix ""
+    And the file ".versionator.yaml" should contain "prefix: v"
 
   @parity
   Scenario: Prefix status when enabled

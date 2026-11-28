@@ -37,23 +37,13 @@ Feature: End-to-End Integration
     When I run "versionator release"
     Then a git tag "v2.0.0-beta" should exist
 
+  # note: the --metadata flag is gone; the template alone renders
   @parity
   Scenario: Build metadata workflow
     Given a VERSION file with prefix "v" and version "1.0.0"
     And a committed file "README.md" with content "# Initial commit"
-    When I run "versionator output version -t '{{MajorMinorPatch}}+{{ShortHash}}' --metadata"
+    When I run "versionator output version -t '{{MajorMinorPatch}}+{{ShortHash}}'"
     Then the output should match pattern "1.0.0\+[a-f0-9]{7}"
-
-  @parity
-  Scenario: Configuration file usage
-    Given a config file with:
-      """
-      metadata:
-        template: "{{BuildDateUTC}}"
-      """
-    And a VERSION file with version "3.0.0"
-    When I run "versionator output version -t '{{Prefix}}{{MajorMinorPatch}}{{MetadataWithPlus}}' --prefix --metadata"
-    Then the output should match pattern "v3.0.0\+\d{4}-\d{2}-\d{2}"
 
   @parity
   Scenario: Custom variables in template

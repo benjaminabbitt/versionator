@@ -32,16 +32,6 @@ Feature: Version Emission
     And the file "_version.py" should contain '__version__ = "2.3.4"'
 
   @parity
-  Scenario: Emit with prerelease template
-    When I run "versionator output emit python --prerelease='alpha'"
-    Then the output should contain '__version__ = "2.3.4-alpha"'
-
-  @parity
-  Scenario: Emit with metadata template
-    When I run "versionator output emit python --metadata='build.42'"
-    Then the output should contain '__version__ = "2.3.4+build.42"'
-
-  @parity
   Scenario: Emit custom template
     When I run "versionator output emit -t 'v{{Major}}.{{Minor}}.{{Patch}}'"
     Then the output should be "v2.3.4"
