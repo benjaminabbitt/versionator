@@ -41,6 +41,11 @@ pub struct VersionatorWorld {
     project: Rooted,
     /// The last command's stdout, or its stderr when stdout was empty.
     pub output: String,
+    /// The last command's stderr, always (the warnings and failures it said).
+    pub stderr: String,
+    /// Variables set for every program a step starts (`the environment
+    /// variable ... is ...`).
+    pub env: Vec<(String, String)>,
     pub exit_code: i32,
     /// An assertion failed (the scenario's expectation, not its setup).
     pub assertion_failed: bool,
@@ -58,6 +63,8 @@ impl VersionatorWorld {
         VersionatorWorld {
             project: Rooted::temp().expect("a temporary directory"),
             output: String::new(),
+            stderr: String::new(),
+            env: Vec::new(),
             exit_code: 0,
             assertion_failed: false,
             failure: None,
@@ -116,6 +123,7 @@ impl VersionatorWorld {
         for name in CI_PROVIDER_ENV {
             command.env_remove(name);
         }
+        command.envs(self.env.iter().map(|(name, value)| (name, value)));
         command
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", self.real(NO_GLOBAL_CONFIG));
@@ -158,6 +166,7 @@ impl VersionatorWorld {
             .command(&program, &words, subdirectory)
             .output()
             .map_err(|e| format!("running {}: {e}", program.display()))?;
+        self.stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
         let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
         self.output = if stdout.is_empty() {
             String::from_utf8_lossy(&output.stderr).trim().to_string()

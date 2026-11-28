@@ -389,6 +389,35 @@ step!(
 );
 
 step!(
+    r#"^the error output should contain "(.*)"$"#,
+    fn the_error_output_should_contain(world: &mut VersionatorWorld, text: String) {
+        let text = unescape(&text);
+        let holds = world.stderr.contains(&text);
+        let got = world.stderr.clone();
+        world.expect(holds, || {
+            format!("expected the error output to contain {text:?}, got {got:?}")
+        })
+    }
+);
+
+step!(
+    r#"^the error output should be empty$"#,
+    fn the_error_output_should_be_empty(world: &mut VersionatorWorld) {
+        let holds = world.stderr.is_empty();
+        let got = world.stderr.clone();
+        world.expect(holds, || format!("expected no error output, got {got:?}"))
+    }
+);
+
+step!(
+    r#"^the environment variable "([^"]*)" is "([^"]*)"$"#,
+    fn the_environment_variable_is(world: &mut VersionatorWorld, name: String, value: String) {
+        world.env.push((name, value));
+        Ok(())
+    }
+);
+
+step!(
     r#"^the output should match pattern "(.*)"$"#,
     fn the_output_should_match_pattern(world: &mut VersionatorWorld, pattern: String) {
         let pattern = unescape(&pattern);
