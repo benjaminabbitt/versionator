@@ -1,0 +1,77 @@
+Feature: The Rust CLI's conventions
+
+  The rewrite follows the suite's command-line conventions where the Go
+  build did something else: --format json|text with json off a terminal,
+  exit codes in blocks (0, 16-31 successes, 32-47 failures, 48-63 refusals),
+  bump and set that never amend, and no init hook. These scenarios are
+  written for the Rust binary; the Go build does not meet them.
+
+  Background:
+    Given a clean git repository
+    And a VERSION file with version "1.0.0"
+    And I create a git tag "v1.0.0"
+
+  # Go: bump amends the last commit with the VERSION change.
+  @changed
+  Scenario: bump leaves the last commit alone
+    Given I create a commit with message "feat: add new feature"
+    And I note the HEAD commit
+    When I run "versionator bump"
+    Then the VERSION should have version "1.1.0"
+    And the HEAD commit should be unchanged
+
+  # Go: set is not described as amending, bump is; neither amends here.
+  @changed
+  Scenario: set leaves the last commit alone
+    Given I note the HEAD commit
+    When I run "versionator set 2.0.0"
+    Then the VERSION should have version "2.0.0"
+    And the HEAD commit should be unchanged
+
+  # Go: a plain answer on any stdout.
+  @changed @assumed
+  Scenario: Output is json when stdout is not a terminal
+    Given the binary chooses its own format
+    When I run "versionator output version"
+    Then the exit code should be 0
+    And the output should match pattern "(?s)^\{.*\"version\".*1\.0\.0.*\}$"
+
+  @changed @assumed
+  Scenario: --format text asks for the plain answer
+    When I run "versionator --format text output version"
+    Then the output should be "1.0.0"
+
+  @changed @assumed
+  Scenario: --format json asks for json
+    When I run "versionator --format json output version"
+    Then the output should match pattern "(?s)^\{.*1\.0\.0.*\}$"
+
+  # Go: exit code 1 for any error.
+  @changed
+  Scenario: An unknown command is refused with 48
+    When I run "versionator unknown"
+    Then the exit code should be 48
+
+  @changed
+  Scenario: An unknown --format value is refused with 48
+    When I run "versionator --format yaml output version"
+    Then the exit code should be 48
+
+  # Go: failure is exit code 1.
+  @changed @assumed
+  Scenario: A decrement below zero fails in the 32-47 block
+    Given a VERSION file with version "0.0.0"
+    When I run "versionator bump major decrement"
+    Then the exit code should be between 32 and 47
+
+  # Go: init hook installs a post-commit hook.
+  @changed
+  Scenario: There is no init hook
+    When I run "versionator init hook"
+    Then the exit code should be 48
+
+  # Go: no such flag.
+  @changed @assumed
+  Scenario: --detailed-exitcode makes a success 16
+    When I run "versionator --detailed-exitcode output version"
+    Then the exit code should be 16
