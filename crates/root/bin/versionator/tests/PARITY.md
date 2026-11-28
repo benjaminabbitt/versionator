@@ -31,9 +31,9 @@ scenario's end).
 | `@parity` | Same behaviour as the Go build; passes against it. | 138 |
 | `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 63 (46 rewritten from Go, 17 written new) |
 | `@bugfix` | One of the five known Go bugs; expected to fail against the Go build. | 5 |
-| `@new` | Behaviour the Go build does not have. | 19 |
+| `@new` | Behaviour the Go build does not have. | 20 |
 | `@smoke` | The harness's own check that it is wired to a binary. | 1 |
-| `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 33 |
+| `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 23 |
 | `@slow` | Slow in the Go suite; kept. | 1 |
 
 Go scenarios: 135 ported, 46 changed, 18 dropped (199). No scenario is
@@ -94,7 +94,7 @@ implemented yet.
 | `init hook [--uninstall]` | no init hook; the word is refused (48) | settled |
 | `--ignore-untracked` | unchanged | assumed |
 | `--log-format` | gone with the logger; `support schema` lists `format` and `detailed-exitcode` as global flags | assumed |
-| no stamp | `output stamp`: `v1.2.3` on a clean tag; `v1.2.4-dev.5.gabc1234`; a dirty tree appends `.<datetime>` and `+dirty`; on a tag and dirty, `v1.2.4-dev.0.g<hash>.<datetime>+dirty`; after a declared pre-release `v1.3.0-rc.1.gabc1234` | shapes settled; the command is assumed |
+| no stamp | `output version` prints the stamp (`--format json` adds its parts: core, prerelease, on_tag, dirty, hash, latest_tag, commits_since; key names assumed): `v1.2.3` on a clean tag; `v1.2.4-dev.5.gabc1234`; a dirty tree appends `.<datetime>` and `+dirty`; on a tag and dirty, `v1.2.4-dev.0.g<hash>.<datetime>+dirty`; after a declared pre-release `v1.3.0-rc.1.gabc1234` | settled |
 | the dirty rule | a metadata rule in the stamp template; removing it drops `+dirty` (`stamp.metadata: []` assumed); JSON always carries `dirty` | rule settled; its spelling assumed |
 | `output version\|emit`, `config custom\|vars\|prefix`, `init`, `support schema\|completion`, `release`, `bump` and its levels | unchanged | assumed |
 
@@ -317,19 +317,20 @@ VERSION and a fix.
 | changed_behaviour.feature | The per-call --prerelease option is gone | @changed |
 | changed_behaviour.feature | The per-call --metadata option is gone | @changed |
 | changed_behaviour.feature | A configuration with the old stable and template keys is read | @new |
-| new_behaviour.feature | HEAD on a version tag, clean, stamps as that tag | @new @assumed |
-| new_behaviour.feature | Commits past the tag stamp as the next patch, dev, with the count and the commit | @new @assumed |
-| new_behaviour.feature | A dirty tree adds a datetime and the dirty marker | @new @assumed |
-| new_behaviour.feature | A dirty tree on the tag is treated like ahead | @new @assumed |
+| new_behaviour.feature | HEAD on a version tag, clean, stamps as that tag | @new |
+| new_behaviour.feature | Commits past the tag stamp as the next patch, dev, with the count and the commit | @new |
+| new_behaviour.feature | A dirty tree adds a datetime and the dirty marker | @new |
+| new_behaviour.feature | A dirty tree on the tag is treated like ahead | @new |
 | new_behaviour.feature | Removing the dirty rule drops the marker | @new @assumed |
-| new_behaviour.feature | The JSON carries dirty when the tree is clean | @new @assumed |
-| new_behaviour.feature | The JSON carries dirty when the tree is dirty | @new @assumed |
-| new_behaviour.feature | A tag that is not a version is not the tag the stamp counts from | @new @assumed |
-| new_behaviour.feature | An annotated version tag at HEAD counts as the tag | @new @assumed |
+| new_behaviour.feature | The JSON carries dirty when the tree is clean | @new |
+| new_behaviour.feature | The JSON carries dirty when the tree is dirty | @new |
+| new_behaviour.feature | The JSON carries the stamp and its parts | @new @assumed |
+| new_behaviour.feature | A tag that is not a version is not the tag the stamp counts from | @new |
+| new_behaviour.feature | An annotated version tag at HEAD counts as the tag | @new |
 | new_behaviour.feature | bump on a tagged HEAD has nothing to bump | @new |
-| declared_prerelease.feature | On the tag the stamp is the declared version | @new @assumed |
-| declared_prerelease.feature | Commits past the tag append the commit after the pre-release | @new @assumed |
-| declared_prerelease.feature | A dirty tree appends the datetime and the dirty marker | @new @assumed |
+| declared_prerelease.feature | On the tag the stamp is the declared version | @new |
+| declared_prerelease.feature | Commits past the tag append the commit after the pre-release | @new |
+| declared_prerelease.feature | A dirty tree appends the datetime and the dirty marker | @new |
 | version_prefix.feature | A prefixed VERSION with the prefix in config renders it once | @new |
 | version_prefix.feature | A prefixed VERSION is read with a warning and a fix | @new @assumed |
 | version_prefix.feature | A bare VERSION is read without a warning | @new |

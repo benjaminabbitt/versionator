@@ -13,8 +13,8 @@ Feature: The stamp a build carries
     v1.2.4-dev.5.gabc1234.20261127T143000+dirty
     v1.2.4-dev.0.gabc1234.20261127T143000+dirty   (on the tag, dirty)
 
-  The command that prints the stamp is not settled; `output stamp` is
-  assumed. The scenarios stand for the stamp's shapes, not for the command.
+  The stamp is what `output version` prints; with --format json it carries the
+  stamp and its parts.
 
   Background:
     Given a clean git repository
@@ -26,32 +26,32 @@ Feature: The stamp a build carries
       """
     And I create a git tag "v1.2.3"
 
-  @new @assumed
+  @new
   Scenario: HEAD on a version tag, clean, stamps as that tag
-    When I run "versionator output stamp"
+    When I run "versionator output version"
     Then the exit code should be 0
     And the output should be "v1.2.3"
 
-  @new @assumed
+  @new
   Scenario: Commits past the tag stamp as the next patch, dev, with the count and the commit
     Given I create 5 commits with message prefix "chore:"
-    When I run "versionator output stamp"
+    When I run "versionator output version"
     Then the output should match pattern "^v1\.2\.4-dev\.5\.g[0-9a-f]{7}$"
 
-  @new @assumed
+  @new
   Scenario: A dirty tree adds a datetime and the dirty marker
     Given I create 5 commits with message prefix "chore:"
     And a file "scratch.txt" with content "untracked"
-    When I run "versionator output stamp"
+    When I run "versionator output version"
     Then the output should match pattern "^v1\.2\.4-dev\.5\.g[0-9a-f]{7}\.\d{8}T\d{6}\+dirty$"
 
-  @new @assumed
+  @new
   Scenario: A dirty tree on the tag is treated like ahead
     Given a file "scratch.txt" with content "untracked"
-    When I run "versionator output stamp"
+    When I run "versionator output version"
     Then the output should match pattern "^v1\.2\.4-dev\.0\.g[0-9a-f]{7}\.\d{8}T\d{6}\+dirty$"
 
-  # The rule is configuration, not built in; the key is assumed.
+  # The rule is configuration, not built in; the spelling of removing it is assumed.
   @new @assumed
   Scenario: Removing the dirty rule drops the marker
     Given a config file with:
@@ -62,31 +62,46 @@ Feature: The stamp a build carries
         metadata: []
       """
     And a file "scratch.txt" with content "untracked"
-    When I run "versionator output stamp"
+    When I run "versionator output version"
     Then the output should match pattern "^v1\.2\.4-dev\.0\.g[0-9a-f]{7}\.\d{8}T\d{6}$"
 
-  @new @assumed
+  @new
   Scenario: The JSON carries dirty when the tree is clean
-    When I run "versionator --format json output stamp"
+    When I run "versionator --format json output version"
     Then the output should contain "\"dirty\": false"
 
-  @new @assumed
+  @new
   Scenario: The JSON carries dirty when the tree is dirty
     Given a file "scratch.txt" with content "untracked"
-    When I run "versionator --format json output stamp"
+    When I run "versionator --format json output version"
     Then the output should contain "\"dirty\": true"
 
+  # The JSON's key names for the parts are assumed.
   @new @assumed
+  Scenario: The JSON carries the stamp and its parts
+    Given I create 5 commits with message prefix "chore:"
+    And a file "scratch.txt" with content "untracked"
+    When I run "versionator --format json output version"
+    Then the output should match pattern "(?s)\"stamp\": \"v1\.2\.4-dev\.5\.g[0-9a-f]{7}\.\d{8}T\d{6}\+dirty\""
+    And the output should contain "\"core\": \"1.2.3\""
+    And the output should contain "\"prerelease\": \"\""
+    And the output should contain "\"on_tag\": false"
+    And the output should contain "\"dirty\": true"
+    And the output should match pattern "(?s)\"hash\": \"[0-9a-f]{7,40}\""
+    And the output should contain "\"latest_tag\": \"v1.2.3\""
+    And the output should contain "\"commits_since\": 5"
+
+  @new
   Scenario: A tag that is not a version is not the tag the stamp counts from
     Given I create 2 commits with message prefix "chore:"
     And I create a git tag "deploy-1"
-    When I run "versionator output stamp"
+    When I run "versionator output version"
     Then the output should match pattern "^v1\.2\.4-dev\.2\.g[0-9a-f]{7}$"
 
-  @new @assumed
+  @new
   Scenario: An annotated version tag at HEAD counts as the tag
     Given I create an annotated git tag "v1.2.4"
-    When I run "versionator output stamp"
+    When I run "versionator output version"
     Then the output should be "v1.2.4"
 
   @new
