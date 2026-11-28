@@ -111,3 +111,41 @@ run *args:
 # Remove the build output.
 clean-target:
     cargo clean --manifest-path {{TOP}}/Cargo.toml
+
+# The Go build against the parity harness: the Go acceptance suite's scenarios
+# (crates/root/bin/versionator/features, tests/PARITY.md) are the rewrite's
+# checklist, and the Go binary is the proof the harness reads it right. Builds
+# the Go versionator with the root justfile's `build` (bin/versionator), then
+# requires every @parity scenario to pass and every @bugfix scenario to FAIL,
+# in an assertion. Needs go and zsh (the Go recipes').
+[no-exit-message]
+parity-go:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just --justfile {{TOP}}/justfile build
+    export VERSIONATOR_TEST_BINARY={{TOP}}/bin/versionator
+    mkdir -p {{TOP}}/target/parity
+    VERSIONATOR_TEST_TAGS='@parity' VERSIONATOR_TEST_EXPECT=pass \
+        VERSIONATOR_TEST_REPORT={{TOP}}/target/parity/go-parity.tsv \
+        just --justfile {{TOP}}/rust.justfile test-pkg versionator
+    VERSIONATOR_TEST_TAGS='@bugfix' VERSIONATOR_TEST_EXPECT=fail \
+        VERSIONATOR_TEST_REPORT={{TOP}}/target/parity/go-bugfix.tsv \
+        just --justfile {{TOP}}/rust.justfile test-pkg versionator
+    for report in go-parity go-bugfix; do
+        echo "$report: $(cut -f1 {{TOP}}/target/parity/$report.tsv | sort | uniq -c | tr -s ' \n' ' ')"
+    done
+
+# The Rust binary against every scenario, counted and never fatal: how far the
+# rewrite is from the checklist. Not part of `test`: it is expected to fail
+# until the phases that fill the crates in have landed. --format text is put
+# in front of every call, as the scenarios are written for a plain answer.
+[no-exit-message]
+parity-rs:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p {{TOP}}/target/parity
+    VERSIONATOR_TEST_TAGS='@parity or @changed or @new or @bugfix' VERSIONATOR_TEST_EXPECT=report \
+        VERSIONATOR_TEST_FORMAT=text \
+        VERSIONATOR_TEST_REPORT={{TOP}}/target/parity/rs.tsv \
+        just --justfile {{TOP}}/rust.justfile test-pkg versionator
+    echo "rs: $(cut -f1 {{TOP}}/target/parity/rs.tsv | sort | uniq -c | tr -s ' \n' ' ')"

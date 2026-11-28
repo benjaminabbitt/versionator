@@ -377,6 +377,14 @@ rust-test:
 rust-test-pkg +packages:
     just --justfile {{rust_justfile}} test-pkg {{packages}}
 
+# The Go binary against the parity harness: @parity scenarios must pass, @bugfix must fail
+rust-parity-go:
+    just --justfile {{rust_justfile}} parity-go
+
+# The Rust binary against every parity scenario, counted, never fatal
+rust-parity-rs:
+    just --justfile {{rust_justfile}} parity-rs
+
 # Mutation testing over the staged Rust diff
 rust-mutants-staged:
     just --justfile {{rust_justfile}} mutants-staged
