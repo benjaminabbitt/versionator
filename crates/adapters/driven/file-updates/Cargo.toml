@@ -1,0 +1,11 @@
+[package]
+name = "versionator-file-updates"
+version = "0.1.0"
+description = "The ports over the files a release rewrites"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

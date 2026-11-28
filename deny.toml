@@ -1,0 +1,48 @@
+# cargo-deny: what may enter the dependency graph. `just lint-deps` runs it.
+
+[advisories]
+version = 2
+# RustSec advisories. An ignore needs the advisory id and why it does not
+# apply here.
+ignore = [
+  # RUSTSEC-2026-0543 / -0542: chrono is declared unmaintained, and humantime,
+  # which wraps it, with it. Unmaintained, no vulnerability; both reach the
+  # lock only through cucumber, a dev-dependency of the acceptance harness, so
+  # neither is in the shipped binary. No safe upgrade exists. Revisit when
+  # cucumber drops chrono or a vulnerability advisory lands; delete them then.
+  { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no CVE; dev-only via cucumber; revisit when it drops chrono or a vulnerability advisory lands" },
+  { id = "RUSTSEC-2026-0542", reason = "humantime unmaintained (wraps chrono), no safe upgrade, no CVE; dev-only via cucumber; revisit when it drops chrono or a vulnerability advisory lands" },
+]
+
+[licenses]
+version = 2
+# rust-support is Apache-2.0 OR BSD-3-Clause; every license here is permissive.
+allow = [
+  "Apache-2.0",
+  "BSD-3-Clause",
+  "MIT",
+  "Unicode-3.0",
+  "Zlib",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+# Not ignored: this workspace's own crates are `publish = false`, and their
+# licenses are checked like any other's.
+ignore = false
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# A path dependency has no version; allowed for unpublished crates only.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Every crate outside this workspace is from crates.io, but rust-support's,
+# pinned by commit in Cargo.toml.
+allow-git = [
+  "https://github.com/benjaminabbitt/rust-support",
+]

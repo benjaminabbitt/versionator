@@ -332,3 +332,67 @@ docs-serve:
 docs-clean:
     rm -rf docs/build docs/.docusaurus
 
+
+# ==================== Rust workspace ====================
+# The Rust rewrite's recipes are rust.justfile's (the suite's gate kit, in
+# gates/); these run them from here, beside the Go recipes above, which
+# they never touch. `just rust <recipe> [args]` runs any other of them
+# (`just --justfile rust.justfile --list` shows them).
+
+rust_justfile := justfile_directory() / "rust.justfile"
+
+# Run any recipe of rust.justfile
+rust +args:
+    just --justfile {{rust_justfile}} {{args}}
+
+# Build every Rust crate
+rust-build:
+    just --justfile {{rust_justfile}} build
+
+# Clippy (warnings denied) and the OS, fixture and architecture gates
+rust-lint:
+    just --justfile {{rust_justfile}} lint
+
+# The architecture lint alone
+rust-lint-arch:
+    just --justfile {{rust_justfile}} lint-arch
+
+# cargo-deny over the Rust dependency graph
+rust-lint-deps:
+    just --justfile {{rust_justfile}} lint-deps
+
+# Format the Rust crates
+rust-fmt:
+    just --justfile {{rust_justfile}} fmt
+
+# Check the Rust crates are formatted
+rust-fmt-check:
+    just --justfile {{rust_justfile}} fmt-check
+
+# Every Rust test, by cargo-nextest (unit tests and the acceptance harness)
+rust-test:
+    just --justfile {{rust_justfile}} test
+
+# The tests of the named Rust crates only
+rust-test-pkg +packages:
+    just --justfile {{rust_justfile}} test-pkg {{packages}}
+
+# Mutation testing over the staged Rust diff
+rust-mutants-staged:
+    just --justfile {{rust_justfile}} mutants-staged
+
+# Scan the staged diff for secrets
+rust-secrets-scan-staged:
+    just --justfile {{rust_justfile}} secrets-scan-staged
+
+# Run the Rust versionator from source
+rust-run *args:
+    just --justfile {{rust_justfile}} run {{args}}
+
+# Remove the Rust build output
+rust-clean-target:
+    just --justfile {{rust_justfile}} clean-target
+
+# Install the git hooks (lefthook.yml: the Go gates and the Rust gates)
+rust-hooks-install:
+    just --justfile {{rust_justfile}} hooks-install

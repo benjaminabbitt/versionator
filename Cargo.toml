@@ -1,0 +1,51 @@
+[workspace]
+resolver = "2"
+members = ["crates/*/*/*"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.96"
+license = "Apache-2.0 OR BSD-3-Clause"
+publish = false
+
+[workspace.dependencies]
+# This repository's own crates.
+versionator-version = { path = "crates/core/domain/version" }
+versionator-commits = { path = "crates/core/domain/commits" }
+versionator-stamp = { path = "crates/core/domain/stamp" }
+versionator-emit = { path = "crates/core/domain/emit" }
+versionator-ports = { path = "crates/core/ports/ports" }
+versionator-app = { path = "crates/core/application/app" }
+versionator-git = { path = "crates/adapters/driven/git" }
+versionator-version-file = { path = "crates/adapters/driven/version-file" }
+versionator-config = { path = "crates/adapters/driven/config" }
+versionator-file-updates = { path = "crates/adapters/driven/file-updates" }
+versionator-ci-env = { path = "crates/adapters/driven/ci-env" }
+versionator-cli = { path = "crates/adapters/driving/cli" }
+
+# rust-support, one repository at one pin: bump every crate's rev together
+# (and rust_support_rev in rust.justfile, which the arch-lint install reads).
+cli-support = { git = "https://github.com/benjaminabbitt/rust-support", rev = "40729526edbf536800266e3d8313e68abf12e0d5" }
+coded-diagnostic = { git = "https://github.com/benjaminabbitt/rust-support", rev = "40729526edbf536800266e3d8313e68abf12e0d5" }
+presentation = { git = "https://github.com/benjaminabbitt/rust-support", rev = "40729526edbf536800266e3d8313e68abf12e0d5" }
+
+# The environment, read once (the clippy.toml rule): the acceptance harness reads
+# the binary under test through it.
+process-env = { git = "https://github.com/benjaminabbitt/rust-support", rev = "40729526edbf536800266e3d8313e68abf12e0d5" }
+
+# The command-line parser.
+clap = "4.5"
+
+# The acceptance harness (crates/root/bin/versionator/tests).
+cucumber = "0.21"
+futures = "0.3"
+
+[workspace.lints.clippy]
+invisible_characters = "deny"
+unicode_not_nfc = "deny"
+non_ascii_literal = "deny"
+# Complexity, at clippy's defaults except nesting, whose threshold is in
+# clippy.toml.
+cognitive_complexity = "warn"
+too_many_lines = "warn"
+excessive_nesting = "warn"

@@ -1,0 +1,5 @@
+# The allowed exceptions to `just lint-os` (scripts/os-cfg-check.sh): code
+# in this workspace that names an OS. One per line:
+#   <file> | <text on the line> | <why>
+# The platform seam is rust-support's os crate, outside this workspace.
+# Keep it short: an exception is code the os crate cannot hold. None today.

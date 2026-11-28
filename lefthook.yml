@@ -1,20 +1,43 @@
-# Pre-commit gate: nothing broken or duplicated lands on a commit.
-# Recipes are delegated to just so the same commands work in CI and by hand.
+# Git hooks, managed by lefthook (`just rust-hooks-install`): the Rust gates
+# (gates/lefthook.yml, whose recipes are rust.justfile's) and the Go tree's.
+extends:
+  - gates/lefthook.yml
+
 pre-commit:
-  parallel: true
+  # gates/lefthook.yml runs its commands one at a time in priority order; the
+  # Go gates join that queue after the Rust ones. A Rust gate skips a commit
+  # that stages nothing it reads.
   commands:
-    format:
+    local-pins:
+      # A Cargo.lock that `cargo local-pins` rewrote to path dependencies
+      # builds on one machine only (needs the cargo-local-pins binary).
+      priority: 1
+      glob: "{Cargo.toml,Cargo.lock,**/Cargo.toml}"
+      run: cargo-local-pins check
+    clippy:
+      glob: "{crates/**,Cargo.toml,Cargo.lock,rust-toolchain.toml,clippy.toml,deny.toml,arch-rules.toml,rust.justfile,gates/**,scripts/**,.cargo/**,.config/**}"
+    deps:
+      glob: "{crates/**,Cargo.toml,Cargo.lock,rust-toolchain.toml,deny.toml,rust.justfile}"
+    tests:
+      glob: "{crates/**,Cargo.toml,Cargo.lock,rust-toolchain.toml,clippy.toml,rust.justfile,.cargo/**,.config/**}"
+
+    # The Go tree's gates: duplicate-free, well-formed, tested Go on every commit.
+    go-format:
+      priority: 10
       # gofmt reports unformatted files by name; any output is a failure.
       run: test -z "$(gofmt -l $(git ls-files '*.go'))"
       fail_text: "gofmt found unformatted files; run `just fmt`"
-    lint:
+    go-lint:
+      priority: 11
       run: just lint
-    test:
+    go-test:
+      priority: 12
       # Git exports GIT_DIR/GIT_INDEX_FILE to hooks. Tests that shell out to git
       # against their own temp repositories would otherwise operate on this
       # commit's in-progress index, so the hook's git context is cleared here.
       run: env -u GIT_INDEX_FILE -u GIT_DIR -u GIT_WORK_TREE -u GIT_PREFIX just test
     reprise:
+      priority: 13
       # Duplicate-drift gate: fails when a change edits one copy of a known
       # duplicate group but not the others.
       run: reprise check "$(git rev-parse --show-toplevel)"

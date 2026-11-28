@@ -1,0 +1,11 @@
+# bacon, the background checker run beside the editor (`bacon`). The gates
+# are the just recipes; this is the quick loop.
+default_job = "clippy-all"
+
+[jobs.clippy-all]
+command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+need_stdout = false
+
+[jobs.test]
+command = ["cargo", "test", "--workspace"]
+need_stdout = true

@@ -1,0 +1,11 @@
+[package]
+name = "versionator-emit"
+version = "0.1.0"
+description = "A version rendered in each language's and tool's format"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

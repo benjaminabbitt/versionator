@@ -1,0 +1,11 @@
+[package]
+name = "versionator-commits"
+version = "0.1.0"
+description = "Conventional-commit parsing and the bump a range of commits implies"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

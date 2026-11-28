@@ -88,3 +88,16 @@ website/.astro/
 # serena local state
 .serena/cache/
 .serena/project.local.yml
+
+# Rust build output.
+/target/
+
+# `cargo local-pins`: its patch file (one developer's sibling checkouts, never
+# CI's or a fresh clone's) and the cargo config holding the include of it.
+/.cargo/local-pins.toml
+/.cargo/config.toml
+
+# The Rust composition root lives in crates/root/bin/: the Go build-output
+# rules above (`bin/`) must not hide it.
+!/crates/**/bin/
+!/crates/**/bin/**

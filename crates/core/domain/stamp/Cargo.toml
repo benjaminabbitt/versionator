@@ -1,0 +1,11 @@
+[package]
+name = "versionator-stamp"
+version = "0.1.0"
+description = "The stamp a build carries: version, prerelease and metadata, rendered from a template"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

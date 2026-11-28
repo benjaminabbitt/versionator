@@ -1,0 +1,28 @@
+# versionator's architecture rules (the arch-lint gate, `just rust-lint-arch`):
+# what each role's crates may depend on, among this workspace's own crates. A
+# crate's directory, crates/<ring>/<role>/<crate>, is its role.
+layout = "crates"
+
+[roles."core/domain"]
+allow = ["core/domain"]
+rule = "the domain depends on the domain only"
+
+[roles."core/ports"]
+allow = ["core/domain"]
+rule = "the ports name the domain's types and nothing else of this workspace"
+
+[roles."core/application"]
+allow = ["core/domain", "core/ports"]
+rule = "the application drives the domain through the ports, never an adapter"
+
+[roles."adapters/driven"]
+allow = ["core/domain", "core/ports"]
+rule = "a driven adapter implements the ports and sees no application or other adapter"
+
+[roles."adapters/driving"]
+allow = ["core/*"]
+rule = "a driving adapter calls the application and sees no other adapter"
+
+[roles."root/bin"]
+allow = ["*"]
+rule = "the composition root wires everything"

@@ -1,0 +1,18 @@
+# cargo-nextest (https://nexte.st), the one test runner: `just rust-test`,
+# `rust-test-pkg`, the pre-commit test gate (gates/gates.just `_tests`) and
+# the mutation run read this file. Each test runs in a process of its own.
+
+nextest-version = { required = "0.9.98", recommended = "0.9.146" }
+
+[profile.default]
+# Retries stay off: a retry passes a flaky test, so a flake is a finding.
+retries = 0
+
+# A test is SLOW after 30 s and terminated after 4 periods, 120 s. The
+# acceptance harness runs the binary a few times per scenario; nothing is
+# near this.
+slow-timeout = { period = "30s", terminate-after = 4, grace-period = "10s" }
+
+# A test that returns while a child it started still holds its stdout or
+# stderr fails.
+leak-timeout = { period = "200ms", result = "fail" }

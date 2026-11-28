@@ -1,0 +1,25 @@
+[package]
+name = "versionator"
+version = "0.1.0"
+description = "Semantic versions from a VERSION file"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Not `versionator`: the Go build's output is bin/versionator, and a PATH
+# holding both must tell them apart until the Go tree is retired.
+[[bin]]
+name = "versionator-rs"
+path = "src/main.rs"
+
+[dependencies]
+versionator-cli.workspace = true
+
+[dev-dependencies]
+process-env.workspace = true
+cucumber.workspace = true
+futures.workspace = true
+
+[lints]
+workspace = true
