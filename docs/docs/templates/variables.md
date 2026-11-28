@@ -62,6 +62,8 @@ Version control information.
 | `{{UncommittedChanges}}` | Count of uncommitted files (untracked files left out under dirty.ignoreUntracked / --ignore-untracked) | `3` |
 | `{{Dirty}}` | 'dirty' if uncommitted changes exist (tracked files only under dirty.ignoreUntracked / --ignore-untracked) | `dirty` |
 | `{{VersionSourceHash}}` | Hash of commit that last tag points to | `def5678` |
+| `{{AtTag}}` | true only when HEAD is exactly the release tag (prefix + version), clean or dirty; false at any other commit and with no tags | `true` |
+| `{{TagName}}` | The tag at HEAD: the release tag, else a semver tag at HEAD that does not match the version, else empty | `v1.2.3` |
 
 `{{UncommittedChanges}}`, `{{Dirty}}`, `{{DateTimeDirty}}` and the `ci` `DIRTY` variable read one count, so they always agree. By default untracked files count. With `dirty.ignoreUntracked: true` in `.versionator.yaml` (or the global `--ignore-untracked` flag, which overrides it) only staged or unstaged changes to tracked files count, as `git describe --dirty` judges a tree: a checkout whose only change is an untracked file is clean. The `release` command's clean-tree check follows the same setting.
 
@@ -88,6 +90,7 @@ Timestamps at build time.
 |----------|-------------|--------|
 | `{{BuildDateTimeUTC}}` | ISO 8601 build time | `2024-01-15T10:30:00Z` |
 | `{{BuildDateTimeCompact}}` | Compact build time | `20240115103045` |
+| `{{BuildDateTimeISOBasic}}` | ISO 8601 basic build time, with its T | `20240115T103045` |
 | `{{DateTimeDirty}}` | '.{BuildDateTimeCompact}' if uncommitted, empty otherwise (honours dirty.ignoreUntracked / --ignore-untracked) | `.20240115103045` |
 | `{{BuildDateUTC}}` | Build date only | `2024-01-15` |
 | `{{BuildYear}}` | Build year | `2024` |

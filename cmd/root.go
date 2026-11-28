@@ -112,6 +112,8 @@ TEMPLATE VARIABLES:
     {{Hash}}             - Full commit hash
     {{BranchName}}       - Current branch name
     {{CommitsSinceTag}}  - Commits since last tag
+    {{AtTag}}            - true only when HEAD is exactly the release tag (prefix + version)
+    {{TagName}}          - The tag at HEAD, else empty
     {{BuildNumber}}      - Alias for CommitsSinceTag
     {{BuildNumberPadded}} - Padded to 4 digits (e.g., "0042")
 
@@ -243,6 +245,8 @@ func runVersion(cmd *cobra.Command, args []string) error {
 	if metadataResult != "" {
 		templateData.MetadataWithPlus = "+" + metadataResult
 	}
+
+	emit.SetTagState(&templateData, emit.ReleaseTag(prefix, vd.CoreVersion(), templateData.PreReleaseWithDash))
 
 	// Load custom vars from config
 	configCustomVars, err := config.GetAllCustom()

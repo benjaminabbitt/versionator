@@ -202,6 +202,8 @@ func buildTemplateVarsSchema() TemplateVarsSchema {
 			{Name: "UncommittedChanges", Description: "Count of uncommitted files (untracked files left out under dirty.ignoreUntracked / --ignore-untracked)", Example: "3"},
 			{Name: "Dirty", Description: "'dirty' if uncommitted changes exist (tracked files only under dirty.ignoreUntracked / --ignore-untracked)", Example: "dirty"},
 			{Name: "VersionSourceHash", Description: "Hash of commit that last tag points to", Example: "def5678"},
+			{Name: "AtTag", Description: "true only when HEAD is exactly the release tag (prefix + version), clean or dirty; false at any other commit and with no tags", Example: "true"},
+			{Name: "TagName", Description: "The tag at HEAD: the release tag, else a semver tag at HEAD that does not match the version, else empty", Example: "v1.2.3"},
 		},
 		CommitInfo: []TemplateVarSchema{
 			{Name: "CommitAuthor", Description: "Commit author name", Example: "John Doe"},
@@ -216,6 +218,7 @@ func buildTemplateVarsSchema() TemplateVarsSchema {
 		BuildTimestamps: []TemplateVarSchema{
 			{Name: "BuildDateTimeUTC", Description: "ISO 8601 build time", Example: "2024-01-15T10:30:00Z"},
 			{Name: "BuildDateTimeCompact", Description: "Compact build time", Example: "20240115103045"},
+			{Name: "BuildDateTimeISOBasic", Description: "ISO 8601 basic build time, with its T", Example: "20240115T103045"},
 			{Name: "DateTimeDirty", Description: "'.{BuildDateTimeCompact}' if uncommitted, empty otherwise (honours dirty.ignoreUntracked / --ignore-untracked)", Example: ".20240115103045"},
 			{Name: "BuildDateUTC", Description: "Build date only", Example: "2024-01-15"},
 			{Name: "BuildYear", Description: "Build year", Example: "2024"},

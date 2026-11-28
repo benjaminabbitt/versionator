@@ -77,7 +77,7 @@ Emit version in various formats
 ```
 Emit the current version in various programming language formats.
 
-Supported formats: python, json, yaml, go, c, c-header, cpp, cpp-header, js, ts, java, kotlin, csharp, php, swift, ruby, rust, dart
+Supported formats: python, json, yaml, go, c, c-header, cpp, cpp-header, js, ts, java, kotlin, csharp, php, swift, ruby, rust, rust-stamp, dart
 
 FLAGS WITH OPTIONAL VALUES (use = syntax for values, e.g., --prefix=value):
   --prefix, -p            Enable prefix (default "v" if no value given)
@@ -86,6 +86,7 @@ FLAGS WITH OPTIONAL VALUES (use = syntax for values, e.g., --prefix=value):
   --prerelease="..."      Use custom template (YOU provide dash separators)
   --metadata              Enable metadata with config defaults
   --metadata="..."        Use custom template (YOU provide dot separators)
+  --set KEY=VALUE         Custom template variable, repeatable (as 'output version --set')
 
 IMPORTANT - SEPARATOR CONVENTIONS (per SemVer 2.0.0):
   Pre-release: Components separated by DASHES (e.g., "alpha-1", "beta-{{CommitsSinceTag}}")
@@ -125,6 +126,11 @@ TEMPLATE VARIABLES (Mustache syntax):
                                (untracked files count unless --ignore-untracked
                                or dirty.ignoreUntracked: true)
     {{VersionSourceHash}}    - Hash of commit the last tag points to
+    {{AtTag}}                - true only when HEAD is exactly the release tag
+                               (prefix + version, e.g. v1.2.3), clean or dirty;
+                               false at any other commit and with no tags
+    {{TagName}}              - The tag at HEAD (the release tag, else a semver
+                               tag at HEAD that does not match), else empty
 
   Commit Author:
     {{CommitAuthor}}         - Name of the commit author
@@ -138,6 +144,7 @@ TEMPLATE VARIABLES (Mustache syntax):
   Build Timestamp (UTC):
     {{BuildDateTimeUTC}}     - ISO 8601: 2024-01-15T10:30:00Z
     {{BuildDateTimeCompact}} - Compact: 20240115103045 (YYYYMMDDHHmmss)
+    {{BuildDateTimeISOBasic}} - ISO 8601 basic: 20240115T103045 (YYYYMMDDTHHmmss)
     {{BuildDateUTC}}         - Date only: 2024-01-15
     {{BuildYear}}            - Year: 2024
     {{BuildMonth}}           - Month: 01 (zero-padded)
@@ -166,6 +173,10 @@ EXAMPLES:
   # Use template file
   versionator emit --template-file _version.tmpl.py --output _version.py
 
+  # The version stamp as a Rust const (v1.2.3 at the tag, v1.2.3-<hash> clean,
+  # v1.2.3-<hash>-<UTC time> dirty), for a build script to include from OUT_DIR
+  versionator emit rust-stamp --prefix --output "$OUT_DIR/stamp.rs"
+
   # Dump a template for customization
   versionator emit dump python --output _version.tmpl.py
 ```
@@ -182,6 +193,7 @@ versionator output emit [flags]
 | `-o, --output` | string | - | Output file path (default: stdout) |
 | `-p, --prefix` | string | - | Version prefix (default 'v' if flag provided without value) |
 | `--prerelease` | string | - | Pre-release template (uses config default if flag provided without value) |
+| `--set` | stringArray | [] | Set custom variable (key=value), can be repeated |
 | `-t, --template` | string | - | Custom Mustache template string |
 | `-f, --template-file` | string | - | Path to template file |
 
@@ -232,6 +244,8 @@ TEMPLATE VARIABLES:
     {{Hash}}             - Full commit hash
     {{BranchName}}       - Current branch name
     {{CommitsSinceTag}}  - Commits since last tag
+    {{AtTag}}            - true only when HEAD is exactly the release tag (prefix + version)
+    {{TagName}}          - The tag at HEAD, else empty
     {{BuildNumber}}      - Alias for CommitsSinceTag
     {{BuildNumberPadded}} - Padded to 4 digits (e.g., "0042")
 

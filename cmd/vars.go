@@ -33,6 +33,11 @@ func runVars(cmd *cobra.Command, args []string) error {
 
 	// Build template data
 	templateData := emit.BuildTemplateDataFromVersion(vd)
+	pre := ""
+	if vd.PreRelease != "" {
+		pre = "-" + vd.PreRelease
+	}
+	emit.SetTagState(&templateData, emit.ReleaseTag(vd.Prefix, vd.CoreVersion(), pre))
 
 	// Load custom variables from config
 	customVars, _ := config.GetAllCustom()
@@ -76,7 +81,7 @@ func runVars(cmd *cobra.Command, args []string) error {
 			"BranchName", "EscapedBranchName",
 			"CommitsSinceTag", "BuildNumber", "BuildNumberPadded",
 			"UncommittedChanges", "Dirty",
-			"VersionSourceHash",
+			"VersionSourceHash", "AtTag", "TagName",
 		},
 		"Commit Author": {
 			"CommitAuthor", "CommitAuthorEmail",
@@ -86,7 +91,7 @@ func runVars(cmd *cobra.Command, args []string) error {
 			"CommitYear", "CommitMonth", "CommitDay",
 		},
 		"Build Timestamps": {
-			"BuildDateTimeUTC", "BuildDateTimeCompact", "BuildDateUTC",
+			"BuildDateTimeUTC", "BuildDateTimeCompact", "BuildDateTimeISOBasic", "BuildDateUTC",
 			"BuildYear", "BuildMonth", "BuildDay",
 			"DateTimeDirty",
 		},

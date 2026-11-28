@@ -40,6 +40,7 @@ const (
 	FormatSwift     Format = "swift"
 	FormatRuby      Format = "ruby"
 	FormatRust      Format = "rust"
+	FormatRustStamp Format = "rust-stamp"
 	FormatDart      Format = "dart"
 )
 
@@ -63,6 +64,7 @@ var templateFiles = map[Format]string{
 	FormatSwift:     "templates/swift.tmpl",
 	FormatRuby:      "templates/ruby.tmpl",
 	FormatRust:      "templates/rust.tmpl",
+	FormatRustStamp: "templates/rust-stamp.tmpl",
 	FormatDart:      "templates/dart.tmpl",
 }
 
@@ -100,6 +102,17 @@ type TemplateData struct {
 	Dirty              string // "dirty" if uncommitted changes > 0, empty otherwise
 	VersionSourceHash  string // Hash of the commit the last tag points to
 
+	// AtTag is true only when HEAD is exactly the release tag of this version
+	// (Prefix + MajorMinorPatch + PreReleaseWithDash, the default release tag),
+	// whether or not the working tree is dirty: a template that must tell a
+	// clean release from a dirty build combines it with Dirty. False at any
+	// other commit, with no tags, and outside a repository.
+	AtTag bool
+	// TagName is the tag at HEAD: the release tag when AtTag, else the most
+	// recent semver tag when it is at HEAD (a tag that does not match the
+	// version), else empty.
+	TagName string
+
 	// Commit author info
 	CommitAuthor      string // Name of the commit author
 	CommitAuthorEmail string // Email of the commit author
@@ -119,6 +132,8 @@ type TemplateData struct {
 	BuildYear            string // Year: 2024
 	BuildMonth           string // Month: 01 (zero-padded)
 	BuildDay             string // Day: 15 (zero-padded)
+	// BuildDateTimeISOBasic is ISO 8601 basic format with its T: 20240115T103045
+	BuildDateTimeISOBasic string
 
 	// DateTimeDirty is the dot-prefixed compact build datetime when the
 	// working tree has uncommitted changes, empty when clean. Intended as a
@@ -157,6 +172,7 @@ func SupportedFormats() []string {
 		string(FormatSwift),
 		string(FormatRuby),
 		string(FormatRust),
+		string(FormatRustStamp),
 		string(FormatDart),
 	}
 }
@@ -276,6 +292,7 @@ func formatVCSFields(info VCSInfo) formattedVCSFields {
 type formattedBuildTime struct {
 	DateTime    string
 	DateCompact string
+	ISOBasic    string
 	DateOnly    string
 	Year        string
 	Month       string
@@ -288,6 +305,7 @@ func formatBuildTime() formattedBuildTime {
 	return formattedBuildTime{
 		DateTime:    now.Format(time.RFC3339),
 		DateCompact: now.Format("20060102150405"),
+		ISOBasic:    now.Format("20060102T150405"),
 		DateOnly:    now.Format("2006-01-02"),
 		Year:        now.Format("2006"),
 		Month:       now.Format("01"),
@@ -397,12 +415,13 @@ func RenderTemplate(tmplStr string, versionStr string) (string, error) {
 		CommitDay:         vcsFields.CommitDay,
 
 		// Build timestamps
-		BuildDateTimeUTC:     buildTime.DateTime,
-		BuildDateTimeCompact: buildTime.DateCompact,
-		BuildDateUTC:         buildTime.DateOnly,
-		BuildYear:            buildTime.Year,
-		BuildMonth:           buildTime.Month,
-		BuildDay:             buildTime.Day,
+		BuildDateTimeUTC:      buildTime.DateTime,
+		BuildDateTimeCompact:  buildTime.DateCompact,
+		BuildDateTimeISOBasic: buildTime.ISOBasic,
+		BuildDateUTC:          buildTime.DateOnly,
+		BuildYear:             buildTime.Year,
+		BuildMonth:            buildTime.Month,
+		BuildDay:              buildTime.Day,
 
 		DateTimeDirty: dateTimeDirtyFlag(vcsInfo.UncommittedChanges, buildTime.DateCompact),
 	}
@@ -546,14 +565,58 @@ func BuildTemplateDataFromVersion(v *version.Version) TemplateData {
 		CommitDay:         vcsFields.CommitDay,
 
 		// Build timestamps
-		BuildDateTimeUTC:     buildTime.DateTime,
-		BuildDateTimeCompact: buildTime.DateCompact,
-		BuildDateUTC:         buildTime.DateOnly,
-		BuildYear:            buildTime.Year,
-		BuildMonth:           buildTime.Month,
-		BuildDay:             buildTime.Day,
+		BuildDateTimeUTC:      buildTime.DateTime,
+		BuildDateTimeCompact:  buildTime.DateCompact,
+		BuildDateTimeISOBasic: buildTime.ISOBasic,
+		BuildDateUTC:          buildTime.DateOnly,
+		BuildYear:             buildTime.Year,
+		BuildMonth:            buildTime.Month,
+		BuildDay:              buildTime.Day,
 
 		DateTimeDirty: dateTimeDirtyFlag(vcsInfo.UncommittedChanges, buildTime.DateCompact),
+	}
+}
+
+// DefaultPrefix is the prefix a release tag takes when none is configured.
+const DefaultPrefix = "v"
+
+// ReleaseTag is the tag a release of the version creates under the default
+// tag template: the prefix (DefaultPrefix when empty), the core version and
+// the pre-release with its dash.
+func ReleaseTag(prefix, core, preReleaseWithDash string) string {
+	if prefix == "" {
+		prefix = DefaultPrefix
+	}
+	return prefix + core + preReleaseWithDash
+}
+
+// SetTagState fills AtTag and TagName of data (the builders leave them unset:
+// asking costs tag lookups, which only the commands that render templates
+// for the user pay): AtTag when the release tag
+// names HEAD's commit (lightweight or annotated), TagName the tag at HEAD.
+// Outside a repository, with no tags, or at any other commit they stay false
+// and empty.
+func SetTagState(data *TemplateData, releaseTag string) {
+	data.AtTag, data.TagName = false, ""
+	activeVCS := vcs.GetActiveVCS()
+	if activeVCS == nil {
+		return
+	}
+	head, err := activeVCS.GetVCSIdentifier(40)
+	if err != nil {
+		return
+	}
+	if exists, err := activeVCS.TagExists(releaseTag); err == nil && exists {
+		if at, err := activeVCS.GetTagCommit(releaseTag); err == nil && at == head {
+			data.AtTag, data.TagName = true, releaseTag
+			return
+		}
+	}
+	// Not the release tag: name the semver tag that is at HEAD, if any.
+	if n, err := activeVCS.GetCommitsSinceTag(); err == nil && n == 0 {
+		if last, err := activeVCS.GetLastTag(); err == nil {
+			data.TagName = last
+		}
 	}
 }
 
@@ -602,6 +665,8 @@ func templateDataToMap(data TemplateData) map[string]interface{} {
 		"UncommittedChanges": data.UncommittedChanges,
 		"Dirty":              data.Dirty,
 		"VersionSourceHash":  data.VersionSourceHash,
+		"TagName":            data.TagName,
+		"AtTag":              data.AtTag,
 
 		// Commit author
 		"CommitAuthor":      data.CommitAuthor,
@@ -620,12 +685,13 @@ func templateDataToMap(data TemplateData) map[string]interface{} {
 		"CommitDay":             data.CommitDay,
 
 		// Build timestamps
-		"BuildDateTimeUTC":     data.BuildDateTimeUTC,
-		"BuildDateTimeCompact": data.BuildDateTimeCompact,
-		"BuildDateUTC":         data.BuildDateUTC,
-		"BuildYear":            data.BuildYear,
-		"BuildMonth":           data.BuildMonth,
-		"BuildDay":             data.BuildDay,
+		"BuildDateTimeUTC":      data.BuildDateTimeUTC,
+		"BuildDateTimeCompact":  data.BuildDateTimeCompact,
+		"BuildDateTimeISOBasic": data.BuildDateTimeISOBasic,
+		"BuildDateUTC":          data.BuildDateUTC,
+		"BuildYear":             data.BuildYear,
+		"BuildMonth":            data.BuildMonth,
+		"BuildDay":              data.BuildDay,
 
 		"DateTimeDirty": data.DateTimeDirty,
 	}
@@ -759,6 +825,8 @@ func TemplateDataToStringMap(data TemplateData) map[string]string {
 		"UncommittedChanges": data.UncommittedChanges,
 		"Dirty":              data.Dirty,
 		"VersionSourceHash":  data.VersionSourceHash,
+		"TagName":            data.TagName,
+		"AtTag":              strconv.FormatBool(data.AtTag),
 
 		// Commit author
 		"CommitAuthor":      data.CommitAuthor,
@@ -773,12 +841,13 @@ func TemplateDataToStringMap(data TemplateData) map[string]string {
 		"CommitDay":         data.CommitDay,
 
 		// Build timestamps
-		"BuildDateTimeUTC":     data.BuildDateTimeUTC,
-		"BuildDateTimeCompact": data.BuildDateTimeCompact,
-		"BuildDateUTC":         data.BuildDateUTC,
-		"BuildYear":            data.BuildYear,
-		"BuildMonth":           data.BuildMonth,
-		"BuildDay":             data.BuildDay,
+		"BuildDateTimeUTC":      data.BuildDateTimeUTC,
+		"BuildDateTimeCompact":  data.BuildDateTimeCompact,
+		"BuildDateTimeISOBasic": data.BuildDateTimeISOBasic,
+		"BuildDateUTC":          data.BuildDateUTC,
+		"BuildYear":             data.BuildYear,
+		"BuildMonth":            data.BuildMonth,
+		"BuildDay":              data.BuildDay,
 
 		"DateTimeDirty": data.DateTimeDirty,
 	}
