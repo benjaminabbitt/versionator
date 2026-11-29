@@ -1,11 +1,18 @@
 [package]
 name = "versionator-stamp"
 version = "0.1.0"
-description = "The stamp a build carries: version, prerelease and metadata, rendered from a template"
+description = "The stamp a build carries: the declared version, where HEAD is, and the rules that add identifiers"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+
+[dependencies]
+versionator-version.workspace = true
+coded-diagnostic.workspace = true
+
+[build-dependencies]
+coded-diagnostic = { workspace = true, features = ["build"] }
 
 [lints]
 workspace = true

@@ -1,0 +1,198 @@
+//! The rules that add identifiers to a stamp, and the default template.
+
+use std::str::FromStr;
+
+use crate::{glob, Error, RepoState};
+
+/// When a rule applies.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Condition {
+    OnTag,
+    OffTag,
+    Dirty,
+    Clean,
+    /// On a branch matching the glob.
+    Branch(String),
+    /// Not on a branch matching the glob (a detached HEAD is on none).
+    NotBranch(String),
+}
+
+impl Condition {
+    pub fn holds(&self, state: &RepoState) -> bool {
+        let on = |glob: &str| {
+            state
+                .branch
+                .as_deref()
+                .is_some_and(|branch| glob::matches(glob, branch))
+        };
+        match self {
+            Condition::OnTag => state.on_tag,
+            Condition::OffTag => !state.on_tag,
+            Condition::Dirty => state.dirty,
+            Condition::Clean => !state.dirty,
+            Condition::Branch(pattern) => on(pattern),
+            Condition::NotBranch(pattern) => !on(pattern),
+        }
+    }
+}
+
+impl FromStr for Condition {
+    type Err = Error;
+
+    fn from_str(text: &str) -> Result<Condition, Error> {
+        let invalid = || Error::InvalidCondition {
+            condition: text.to_string(),
+        };
+        match text {
+            "on-tag" => Ok(Condition::OnTag),
+            "off-tag" => Ok(Condition::OffTag),
+            "dirty" => Ok(Condition::Dirty),
+            "clean" => Ok(Condition::Clean),
+            _ => {
+                let glob = |prefix: &str| text.strip_prefix(prefix).filter(|glob| !glob.is_empty());
+                match (glob("branch:"), glob("not-branch:")) {
+                    (Some(pattern), _) => Ok(Condition::Branch(pattern.to_string())),
+                    (_, Some(pattern)) => Ok(Condition::NotBranch(pattern.to_string())),
+                    _ => Err(invalid()),
+                }
+            }
+        }
+    }
+}
+
+/// Where a rule's identifiers go.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Target {
+    Prerelease,
+    Metadata,
+}
+
+const PLACEHOLDERS: [&str; 7] = [
+    "hash",
+    "short_hash",
+    "medium_hash",
+    "datetime",
+    "commits_since",
+    "branch",
+    "latest_tag",
+];
+
+/// When every condition holds, `value` (dot-separated identifiers, with
+/// `{name}` placeholders for the state) is appended to the target.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Rule {
+    when: Vec<Condition>,
+    target: Target,
+    value: String,
+}
+
+impl Rule {
+    pub fn new(when: Vec<Condition>, target: Target, value: impl Into<String>) -> Rule {
+        Rule {
+            when,
+            target,
+            value: value.into(),
+        }
+    }
+
+    pub fn when(&self) -> &[Condition] {
+        &self.when
+    }
+
+    pub fn target(&self) -> Target {
+        self.target
+    }
+
+    pub fn value(&self) -> &str {
+        &self.value
+    }
+
+    pub fn holds(&self, state: &RepoState) -> bool {
+        self.when.iter().all(|condition| condition.holds(state))
+    }
+
+    /// Every placeholder names something a stamp has. `index` is this rule's
+    /// place in its template, for the error.
+    pub fn validate(&self, index: usize) -> Result<(), Error> {
+        let mut rest = self.value.as_str();
+        while let Some(open) = rest.find('{') {
+            let Some(close) = rest[open..].find('}') else {
+                return Err(Error::UnterminatedPlaceholder { rule: index });
+            };
+            let name = &rest[open + 1..open + close];
+            if !PLACEHOLDERS.contains(&name) {
+                return Err(Error::UnknownPlaceholder {
+                    rule: index,
+                    name: name.to_string(),
+                });
+            }
+            rest = &rest[open + close + 1..];
+        }
+        Ok(())
+    }
+
+    /// The value with the state's facts in place of its placeholders.
+    pub(crate) fn render(&self, state: &RepoState) -> String {
+        let mut text = self.value.clone();
+        for (name, value) in [
+            ("hash", state.hash.clone()),
+            ("short_hash", state.short_hash().to_string()),
+            ("medium_hash", state.medium_hash().to_string()),
+            ("datetime", state.datetime.compact()),
+            ("commits_since", state.commits_since.to_string()),
+            ("branch", state.escaped_branch()),
+            ("latest_tag", state.latest_tag.clone().unwrap_or_default()),
+        ] {
+            text = text.replace(&format!("{{{name}}}"), &value);
+        }
+        text
+    }
+}
+
+/// An ordered list of rules.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Template {
+    rules: Vec<Rule>,
+}
+
+impl Template {
+    /// A template of `rules`, each checked.
+    pub fn from_rules(rules: Vec<Rule>) -> Result<Template, Error> {
+        let template = Template { rules };
+        template.validate()?;
+        Ok(template)
+    }
+
+    pub fn rules(&self) -> &[Rule] {
+        &self.rules
+    }
+
+    pub fn validate(&self) -> Result<(), Error> {
+        self.rules
+            .iter()
+            .enumerate()
+            .try_for_each(|(index, rule)| rule.validate(index))
+    }
+}
+
+impl Default for Template {
+    /// The canonical stamp's rules: the commit once the build is not the
+    /// clean release (`g<short hash>`), the datetime of a dirty tree, and the
+    /// metadata `dirty` of one. A user's template may drop any of them.
+    fn default() -> Template {
+        let prerelease =
+            |when: Vec<Condition>, value: &str| Rule::new(when, Target::Prerelease, value);
+        Template {
+            rules: vec![
+                prerelease(vec![Condition::OffTag], "g{short_hash}"),
+                prerelease(vec![Condition::OnTag, Condition::Dirty], "g{short_hash}"),
+                prerelease(vec![Condition::Dirty], "{datetime}"),
+                Rule::new(vec![Condition::Dirty], Target::Metadata, "dirty"),
+            ],
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "rules.test.rs"]
+mod tests;

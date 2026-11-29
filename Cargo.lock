@@ -1453,6 +1453,10 @@ dependencies = [
 [[package]]
 name = "versionator-commits"
 version = "0.1.0"
+dependencies = [
+ "coded-diagnostic",
+ "versionator-version",
+]
 
 [[package]]
 name = "versionator-config"
@@ -1461,6 +1465,11 @@ version = "0.1.0"
 [[package]]
 name = "versionator-emit"
 version = "0.1.0"
+dependencies = [
+ "coded-diagnostic",
+ "versionator-stamp",
+ "versionator-version",
+]
 
 [[package]]
 name = "versionator-file-updates"
@@ -1474,6 +1483,7 @@ version = "0.1.0"
 name = "versionator-ports"
 version = "0.1.0"
 dependencies = [
+ "coded-diagnostic",
  "versionator-commits",
  "versionator-emit",
  "versionator-stamp",
@@ -1483,10 +1493,17 @@ dependencies = [
 [[package]]
 name = "versionator-stamp"
 version = "0.1.0"
+dependencies = [
+ "coded-diagnostic",
+ "versionator-version",
+]
 
 [[package]]
 name = "versionator-version"
 version = "0.1.0"
+dependencies = [
+ "coded-diagnostic",
+]
 
 [[package]]
 name = "versionator-version-file"
