@@ -18,7 +18,7 @@ fn facts() -> Facts {
         commit_author: "Ada".to_string(),
         commit_author_email: "ada@example.com".to_string(),
         commit_date: Some(UtcDateTime::new(2026, 1, 2, 3, 4, 5).unwrap()),
-        at_tag: false,
+        on_tag: false,
         tag_name: String::new(),
     }
 }
@@ -134,8 +134,8 @@ fn test_the_git_variables_come_from_the_facts() {
         get(&c, "version_source_hash"),
         "5555555555555555555555555555555555555555"
     );
-    assert_eq!(get(&c, "tag_name"), "");
-    assert_eq!(get(&c, "at_tag"), "false");
+    assert_eq!(get(&c, "tag.name"), "");
+    assert_eq!(get(&c, "on_tag"), "false");
 }
 
 #[test]
@@ -152,7 +152,7 @@ fn test_outside_a_repository_the_git_variables_are_empty() {
         "build_number",
         "build_number_padded",
         "version_source_hash",
-        "tag_name",
+        "tag.name",
         "commit.author",
         "commit.date",
     ] {
@@ -160,7 +160,7 @@ fn test_outside_a_repository_the_git_variables_are_empty() {
     }
     assert_eq!(get(&c, "uncommitted_changes"), "0");
     assert_eq!(get(&c, "dirty"), "");
-    assert_eq!(get(&c, "at_tag"), "false");
+    assert_eq!(get(&c, "on_tag"), "false");
 }
 
 #[test]
@@ -189,17 +189,17 @@ fn test_a_dirty_tree_sets_dirty_and_the_dotted_datetime() {
 }
 
 #[test]
-fn test_at_tag_is_a_bool_a_section_can_test() {
+fn test_on_tag_is_a_bool_a_section_can_test() {
     let version = Version::parse("1.2.3").unwrap();
     let mut facts = facts();
-    facts.at_tag = true;
+    facts.on_tag = true;
     facts.tag_name = "v1.2.3".to_string();
     let c = variables(&inputs(&version, Some(&facts)));
     let template =
-        Template::parse("{{#at_tag}}release {{tag_name}}{{/at_tag}}{{^at_tag}}build{{/at_tag}}")
+        Template::parse("{{#on_tag}}release {{tag.name}}{{/on_tag}}{{^on_tag}}build{{/on_tag}}")
             .unwrap();
     assert_eq!(template.render(&c).unwrap().text, "release v1.2.3");
-    assert_eq!(get(&c, "at_tag"), "true");
+    assert_eq!(get(&c, "on_tag"), "true");
 }
 
 #[test]
@@ -269,7 +269,7 @@ fn test_every_old_pascal_case_name_is_a_deprecated_alias_of_a_current_one() {
         );
         assert!(new_text.deprecated.is_empty(), "{new}");
     }
-    assert_eq!(ALIASES.len(), 46);
+    assert_eq!(ALIASES.len(), 44);
 }
 
 #[test]
@@ -298,8 +298,6 @@ fn test_the_alias_table_names_every_variable_the_go_build_had() {
         "UncommittedChanges",
         "Dirty",
         "VersionSourceHash",
-        "TagName",
-        "AtTag",
         "CommitAuthor",
         "CommitUser",
         "CommitAuthorEmail",

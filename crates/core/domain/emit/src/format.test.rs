@@ -15,7 +15,7 @@ fn context() -> Context {
         commit_author: String::new(),
         commit_author_email: String::new(),
         commit_date: None,
-        at_tag: false,
+        on_tag: false,
         tag_name: String::new(),
     };
     variables(&Inputs {

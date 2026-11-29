@@ -36,8 +36,6 @@ pub const ALIASES: &[(&str, &str)] = &[
     ("UncommittedChanges", "uncommitted_changes"),
     ("Dirty", "dirty"),
     ("VersionSourceHash", "version_source_hash"),
-    ("TagName", "tag_name"),
-    ("AtTag", "at_tag"),
     ("DateTimeDirty", "date_time_dirty"),
     ("CommitAuthor", "commit.author"),
     ("CommitUser", "commit.author"),
@@ -75,7 +73,7 @@ pub struct Facts {
     pub commit_author_email: String,
     pub commit_date: Option<UtcDateTime>,
     /// HEAD is the release tag of the version.
-    pub at_tag: bool,
+    pub on_tag: bool,
     /// The tag at HEAD, if any.
     pub tag_name: String,
 }
@@ -210,11 +208,14 @@ fn git_variables(context: &mut Context, inputs: &Inputs<'_>) {
             .map(|f| f.version_source_hash.as_str())
             .unwrap_or_default(),
     );
-    context.set_text(
-        "tag_name",
-        facts.map(|f| f.tag_name.as_str()).unwrap_or_default(),
+    context.set(
+        "tag",
+        group(&[(
+            "name",
+            facts.map(|f| f.tag_name.clone()).unwrap_or_default(),
+        )]),
     );
-    context.set("at_tag", Value::Bool(facts.is_some_and(|f| f.at_tag)));
+    context.set("on_tag", Value::Bool(facts.is_some_and(|f| f.on_tag)));
 
     let date = facts.and_then(|f| f.commit_date);
     let when = |format: fn(&UtcDateTime) -> String| date.as_ref().map(format).unwrap_or_default();
