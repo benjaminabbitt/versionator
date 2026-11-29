@@ -79,9 +79,9 @@ pub enum Warning {
     /// The VERSION file carries a prefix; it holds bare SemVer. `bare` is
     /// what it should hold.
     PrefixedVersion { found: String, bare: String },
-    /// The VERSION is not ahead of the latest tag, so the build targets the
-    /// tag's next patch.
-    NotAheadOfTag { version: String, tag: String },
+    /// The VERSION is behind the latest tag, so the build targets the tag's
+    /// next patch.
+    BehindTag { version: String, tag: String },
 }
 
 impl fmt::Display for Warning {
@@ -94,7 +94,7 @@ impl Diagnostic for Warning {
     fn code(&self) -> &str {
         match self {
             Warning::PrefixedVersion { .. } => code!("prefixed-version"),
-            Warning::NotAheadOfTag { .. } => code!("not-ahead-of-tag"),
+            Warning::BehindTag { .. } => code!("behind-tag"),
         }
     }
 
@@ -106,7 +106,7 @@ impl Diagnostic for Warning {
                     ("bare", bare.as_str().into()),
                 ]
             }
-            Warning::NotAheadOfTag { version, tag } => {
+            Warning::BehindTag { version, tag } => {
                 vec![
                     ("version", version.as_str().into()),
                     ("tag", tag.as_str().into()),
@@ -147,7 +147,7 @@ pub fn diagnostic_samples() -> Vec<Box<dyn Diagnostic>> {
         found: "v".to_string(),
         bare: "1.2.3".to_string(),
     };
-    let not_ahead = || Warning::NotAheadOfTag {
+    let not_ahead = || Warning::BehindTag {
         version: "1.2.0".to_string(),
         tag: "v1.2.3".to_string(),
     };

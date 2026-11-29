@@ -1,18 +1,22 @@
-//! The stamp: the declared version, placed by where HEAD is.
+//! The stamp: the declared version, placed by where HEAD is, in the shape
+//! setuptools_scm uses, in SemVer form: ordering in the pre-release, identity
+//! in the build metadata.
 //!
 //! On a version tag with a clean tree the stamp is the declared version.
-//! Otherwise (ahead of the tag, or dirty on it) the declared version is
-//! placed against the latest release tag:
+//! Otherwise it is `<target>-dev.<count>+g<hash>`, with `.<datetime>` added to
+//! the metadata when the tree is dirty, where:
 //!
-//! - no release tag: the declared version, with the rules' identifiers and no
-//!   dev part (`0.1.0-gabc1234`);
-//! - ahead of the tag: the declared version itself, as `dev.<commits since the
-//!   tag>` (or, when it is already a pre-release, the identifiers after it);
-//! - not ahead of it (equal, or behind): the tag's next patch as
-//!   `dev.<commits>`, with a warning.
+//! - the target is the declared version when it is ahead of the latest
+//!   release tag (or when there is no tag), else the tag's next patch (with a
+//!   warning when the version is behind the tag);
+//! - the count is the commits since the tag, from the root commit when there
+//!   is none, and counts 0 for a dirty tree on the tag;
+//! - a declared pre-release keeps its identifiers, and `dev.<count>` follows
+//!   them.
 //!
-//! Then the template's rules add identifiers. Nothing here reads a clock or
-//! git: the state is an argument.
+//! Only `dev.<count>` orders builds; the hash and the datetime identify them.
+//! The template's rules add the metadata, and may add more. Nothing here reads
+//! a clock or git: the state is an argument.
 
 use versionator_version::{Identifier, Level, Version};
 
@@ -125,43 +129,45 @@ pub fn stamp(
     })
 }
 
-/// The version of a build that is not the release: against the latest tag.
+/// The version of a build that is not the release: against the latest tag,
+/// then `dev.<count>` after its pre-release.
 fn place(
     declared: &Version,
     state: &RepoState,
     version: Version,
     warnings: &mut Vec<Warning>,
 ) -> Result<Version, Error> {
-    let Some((tag_text, tag)) = state
-        .latest_tag
-        .as_deref()
-        .and_then(|text| Version::parse(text).ok().map(|tag| (text, tag)))
-    else {
-        return Ok(version);
-    };
     let dev = [
         identifier("dev")?,
         identifier(&state.commits_since.to_string())?,
     ];
-    if declared.precedence_cmp(&tag) == std::cmp::Ordering::Greater {
-        if declared.prerelease().is_empty() {
-            return version
-                .with_prerelease_appended(&dev)
-                .map_err(|cause| invalid("dev", cause));
+    let tag = state
+        .latest_tag
+        .as_deref()
+        .and_then(|text| Version::parse(text).ok().map(|tag| (text, tag)));
+    let target = match tag {
+        // Equal to a pre-release tag: the pre-release goes on (`rc.1.dev.3`),
+        // not the tag's next patch.
+        Some((text, tag))
+            if declared.precedence_cmp(&tag) != std::cmp::Ordering::Greater
+                && !(declared.is_prerelease()
+                    && declared.precedence_cmp(&tag) == std::cmp::Ordering::Equal) =>
+        {
+            if declared.precedence_cmp(&tag) == std::cmp::Ordering::Less {
+                warnings.push(Warning::BehindTag {
+                    version: declared.to_string(),
+                    tag: text.to_string(),
+                });
+            }
+            let next = tag
+                .with_prefix(None)
+                .without_metadata()
+                .increment(Level::Patch);
+            next.with_metadata(&declared.metadata_string())
+                .map_err(|cause| invalid("metadata", cause))?
         }
-        return Ok(version);
-    }
-    warnings.push(Warning::NotAheadOfTag {
-        version: declared.to_string(),
-        tag: tag_text.to_string(),
-    });
-    let target = tag
-        .with_prefix(None)
-        .without_metadata()
-        .increment(Level::Patch);
-    let target = target
-        .with_metadata(&declared.metadata_string())
-        .map_err(|cause| invalid("metadata", cause))?;
+        _ => version,
+    };
     target
         .with_prerelease_appended(&dev)
         .map_err(|cause| invalid("dev", cause))

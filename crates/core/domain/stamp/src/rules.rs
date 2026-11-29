@@ -187,19 +187,18 @@ impl Template {
 }
 
 impl Default for Template {
-    /// The canonical stamp's rules: the commit once the build is not the
-    /// clean release (`g<short hash>`), the datetime of a dirty tree, and the
-    /// metadata `dirty` of one. A user's template may drop any of them.
+    /// The canonical stamp's rules, all of them metadata (identity, never
+    /// ordering): the commit once the build is not the clean release
+    /// (`g<short hash>`), and the datetime of a dirty tree. A user's template
+    /// may drop either, or add its own (a `dirty` identifier, say).
     fn default() -> Template {
-        let prerelease =
-            |when: Vec<Condition>, value: &str| Rule::new(when, Target::Prerelease, value);
+        let metadata = |when: Vec<Condition>, value: &str| Rule::new(when, Target::Metadata, value);
         Template {
             hash_lengths: HashLengths::default(),
             rules: vec![
-                prerelease(vec![Condition::OffTag], "g{short_hash}"),
-                prerelease(vec![Condition::OnTag, Condition::Dirty], "g{short_hash}"),
-                prerelease(vec![Condition::Dirty], "{datetime}"),
-                Rule::new(vec![Condition::Dirty], Target::Metadata, "dirty"),
+                metadata(vec![Condition::OffTag], "g{short_hash}"),
+                metadata(vec![Condition::OnTag, Condition::Dirty], "g{short_hash}"),
+                metadata(vec![Condition::Dirty], "{datetime}"),
             ],
         }
     }

@@ -137,24 +137,33 @@ fn test_the_placeholders_of_a_value_are_checked() {
 }
 
 #[test]
-fn test_the_default_template_ships_the_four_canonical_rules() {
+fn test_the_default_template_ships_the_three_metadata_rules_and_no_dirty_word() {
     let template = Template::default();
-    assert_eq!(template.rules().len(), 4);
+    assert_eq!(template.rules().len(), 3);
     assert_eq!(template.validate(), Ok(()));
-    let last = &template.rules()[3];
-    assert_eq!((last.target(), last.value()), (Target::Metadata, "dirty"));
-    assert_eq!(last.when(), [Condition::Dirty]);
+    assert!(
+        template
+            .rules()
+            .iter()
+            .all(|rule| rule.target() == Target::Metadata),
+        "identity, never ordering"
+    );
+    let values: Vec<&str> = template.rules().iter().map(Rule::value).collect();
+    assert_eq!(values, ["g{short_hash}", "g{short_hash}", "{datetime}"]);
+    assert_eq!(template.rules()[0].when(), [Condition::OffTag]);
+    assert_eq!(
+        template.rules()[1].when(),
+        [Condition::OnTag, Condition::Dirty]
+    );
+    assert_eq!(template.rules()[2].when(), [Condition::Dirty]);
 }
 
 #[test]
-fn test_a_template_may_drop_the_dirty_rule() {
+fn test_a_template_may_drop_every_rule() {
     let mut rules = Template::default().rules().to_vec();
     rules.retain(|rule| rule.target() != Target::Metadata);
     let template = Template::from_rules(rules).unwrap();
-    assert!(template
-        .rules()
-        .iter()
-        .all(|rule| rule.target() == Target::Prerelease));
+    assert!(template.rules().is_empty());
 }
 
 #[test]

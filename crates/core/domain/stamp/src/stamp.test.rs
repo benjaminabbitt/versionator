@@ -32,29 +32,26 @@ fn test_on_a_tag_with_a_clean_tree_the_stamp_is_the_release() {
 }
 
 #[test]
-fn test_commits_past_the_tag_target_the_next_patch_as_dev() {
+fn test_commits_past_the_tag_target_the_next_patch_as_dev_with_the_commit_in_the_metadata() {
     assert_eq!(
         text("1.2.3", &state(false, false, 5)),
-        "v1.2.4-dev.5.gabc1234"
+        "v1.2.4-dev.5+gabc1234"
     );
 }
-
 #[test]
-fn test_a_dirty_tree_adds_the_datetime_and_the_dirty_marker() {
+fn test_a_dirty_tree_adds_the_datetime_to_the_metadata() {
     assert_eq!(
         text("1.2.3", &state(false, true, 5)),
-        "v1.2.4-dev.5.gabc1234.20261127T143000Z+dirty"
+        "v1.2.4-dev.5+gabc1234.20261127T143000Z"
     );
 }
-
 #[test]
-fn test_a_dirty_tree_on_the_tag_is_treated_like_ahead() {
+fn test_a_dirty_tree_on_the_tag_counts_as_dev_zero() {
     assert_eq!(
         text("1.2.3", &state(true, true, 0)),
-        "v1.2.4-dev.0.gabc1234.20261127T143000Z+dirty"
+        "v1.2.4-dev.0+gabc1234.20261127T143000Z"
     );
 }
-
 #[test]
 fn test_every_build_past_the_release_sorts_above_it() {
     let declared = Version::parse("1.2.3").unwrap();
@@ -69,40 +66,38 @@ fn test_every_build_past_the_release_sorts_above_it() {
 }
 
 #[test]
-fn test_a_declared_prerelease_gets_identifiers_after_it_and_no_new_target() {
+fn test_a_declared_prerelease_ahead_of_the_tag_keeps_its_identifiers_and_dev_follows_them() {
     assert_eq!(text("1.3.0-rc.1", &state(true, false, 0)), "v1.3.0-rc.1");
     assert_eq!(
         text("1.3.0-rc.1", &state(false, false, 3)),
-        "v1.3.0-rc.1.gabc1234"
+        "v1.3.0-rc.1.dev.3+gabc1234"
     );
     assert_eq!(
         text("1.3.0-rc.1", &state(false, true, 3)),
-        "v1.3.0-rc.1.gabc1234.20261127T143000Z+dirty"
+        "v1.3.0-rc.1.dev.3+gabc1234.20261127T143000Z"
     );
     assert_eq!(
         text("1.3.0-rc.1", &state(true, true, 0)),
-        "v1.3.0-rc.1.gabc1234.20261127T143000Z+dirty"
+        "v1.3.0-rc.1.dev.0+gabc1234.20261127T143000Z"
     );
 }
-
 #[test]
-fn test_declared_metadata_stays_and_the_dirty_marker_follows_it() {
+fn test_declared_metadata_stays_and_the_commit_and_datetime_follow_it() {
     assert_eq!(
         text("1.2.3+b", &state(false, false, 2)),
-        "v1.2.4-dev.2.gabc1234+b"
+        "v1.2.4-dev.2+b.gabc1234"
     );
     assert_eq!(
         text("1.2.3+b", &state(false, true, 2)),
-        "v1.2.4-dev.2.gabc1234.20261127T143000Z+b.dirty"
+        "v1.2.4-dev.2+b.gabc1234.20261127T143000Z"
     );
     assert_eq!(text("1.2.3+b", &state(true, false, 0)), "v1.2.3+b");
 }
-
 #[test]
 fn test_a_four_part_version_targets_its_next_patch_with_the_revision_reset() {
     let mut tagged = state(false, false, 1);
     tagged.latest_tag = Some("v1.2.3.4".to_string());
-    assert_eq!(text("1.2.3.4", &tagged), "v1.2.4.0-dev.1.gabc1234");
+    assert_eq!(text("1.2.3.4", &tagged), "v1.2.4.0-dev.1+gabc1234");
 }
 
 #[test]
@@ -187,21 +182,29 @@ fn test_the_parts_are_the_facts_behind_the_stamp() {
 }
 
 #[test]
-fn test_a_user_may_remove_the_dirty_rule() {
-    let mut rules = Template::default().rules().to_vec();
-    rules.retain(|rule| rule.target() != Target::Metadata);
-    let template = Template::from_rules(rules).unwrap();
+fn test_a_user_may_remove_a_rule_or_add_one() {
+    let default = Template::default();
+    let mut rules = default.rules().to_vec();
+    rules.retain(|rule| rule.value() != "{datetime}");
+    let without_datetime = Template::from_rules(rules).unwrap();
     let declared = Version::parse("1.2.3").unwrap();
-    let stamped = stamp(
-        &declared,
-        Some("v"),
-        Some(&state(false, true, 5)),
-        &template,
-    )
-    .unwrap();
-    assert_eq!(stamped.text(), "v1.2.4-dev.5.gabc1234.20261127T143000Z");
+    let dirty = state(false, true, 5);
+    assert_eq!(
+        stamp(&declared, Some("v"), Some(&dirty), &without_datetime)
+            .unwrap()
+            .text(),
+        "v1.2.4-dev.5+gabc1234"
+    );
+    let mut rules = default.rules().to_vec();
+    rules.push(Rule::new(vec![Condition::Dirty], Target::Metadata, "dirty"));
+    let with_word = Template::from_rules(rules).unwrap();
+    assert_eq!(
+        stamp(&declared, Some("v"), Some(&dirty), &with_word)
+            .unwrap()
+            .text(),
+        "v1.2.4-dev.5+gabc1234.20261127T143000Z.dirty"
+    );
 }
-
 #[test]
 fn test_an_empty_template_adds_only_the_dev_target() {
     let template = Template::from_rules(vec![]).unwrap();
@@ -242,7 +245,7 @@ fn test_rules_run_in_order_and_each_holds_by_its_conditions() {
         stamp(&declared, None, Some(&on_feature), &template)
             .unwrap()
             .text(),
-        "2.0.0-rc.1.bfeature-x+n7"
+        "2.0.0-rc.1.dev.7.bfeature-x+n7"
     );
     let mut on_release = state(false, false, 7);
     on_release.branch = Some("release/2".to_string());
@@ -250,7 +253,7 @@ fn test_rules_run_in_order_and_each_holds_by_its_conditions() {
         stamp(&declared, None, Some(&on_release), &template)
             .unwrap()
             .text(),
-        "2.0.0-rc.1.rel+n7"
+        "2.0.0-rc.1.dev.7.rel+n7"
     );
 }
 
@@ -269,7 +272,7 @@ fn test_the_placeholders_render_the_state() {
     let stamped = stamp(&declared, None, Some(&state(false, false, 9)), &template).unwrap();
     assert_eq!(
         stamped.text(),
-        format!("9.0.0-x.h{HASH}.sabc1234.mabc1234def56.d20261127T143000Z.c9.tv1.2.3")
+        format!("9.0.0-x.dev.9.h{HASH}.sabc1234.mabc1234def56.d20261127T143000Z.c9.tv1.2.3")
     );
 }
 
@@ -289,7 +292,7 @@ fn test_a_value_with_dots_is_several_identifiers_and_an_empty_render_adds_none()
         stamp(&declared, None, Some(&detached), &template)
             .unwrap()
             .text(),
-        "9.0.0-x.a.3"
+        "9.0.0-x.dev.3.a.3"
     );
 }
 
@@ -322,7 +325,7 @@ fn test_a_numeric_prerelease_identifier_has_no_leading_zero_but_metadata_may() {
         stamp(&declared, None, Some(&zero_hash), &meta)
             .unwrap()
             .text(),
-        "9.0.0-x+0123456"
+        "9.0.0-x.dev.1+0123456"
     );
 }
 
@@ -338,14 +341,14 @@ fn test_an_empty_segment_is_an_empty_identifier() {
 }
 
 #[test]
-fn test_with_no_release_tag_the_stamp_has_no_dev_part() {
-    let mut untagged = state(false, false, 12);
+fn test_with_no_release_tag_the_count_is_from_the_root_commit() {
+    let mut untagged = state(false, false, 42);
     untagged.latest_tag = None;
-    assert_eq!(text("0.1.0", &untagged), "v0.1.0-gabc1234");
+    assert_eq!(text("0.1.0", &untagged), "v0.1.0-dev.42+gabc1234");
     untagged.dirty = true;
     assert_eq!(
         text("0.1.0", &untagged),
-        "v0.1.0-gabc1234.20261127T143000Z+dirty"
+        "v0.1.0-dev.42+gabc1234.20261127T143000Z"
     );
     let declared = Version::parse("0.1.0").unwrap();
     assert!(
@@ -354,24 +357,26 @@ fn test_with_no_release_tag_the_stamp_has_no_dev_part() {
             .warnings
             .is_empty()
     );
+    assert_eq!(
+        text("0.1.0-rc.1", &untagged),
+        "v0.1.0-rc.1.dev.42+gabc1234.20261127T143000Z"
+    );
 }
-
 #[test]
 fn test_a_tag_that_is_not_a_version_is_no_release_tag() {
     let mut odd = state(false, false, 3);
     odd.latest_tag = Some("nightly".to_string());
-    assert_eq!(text("1.2.3", &odd), "v1.2.3-gabc1234");
+    assert_eq!(text("1.2.3", &odd), "v1.2.3-dev.3+gabc1234");
 }
-
 #[test]
 fn test_a_version_ahead_of_the_latest_tag_is_its_own_target() {
     assert_eq!(
         text("1.3.0", &state(false, false, 5)),
-        "v1.3.0-dev.5.gabc1234"
+        "v1.3.0-dev.5+gabc1234"
     );
     assert_eq!(
         text("1.3.0", &state(false, true, 5)),
-        "v1.3.0-dev.5.gabc1234.20261127T143000Z+dirty"
+        "v1.3.0-dev.5+gabc1234.20261127T143000Z"
     );
     let declared = Version::parse("1.3.0").unwrap();
     let stamped = stamp(
@@ -384,12 +389,12 @@ fn test_a_version_ahead_of_the_latest_tag_is_its_own_target() {
     assert!(stamped.warnings.is_empty());
     assert_eq!(
         text("1.2.4", &state(false, false, 1)),
-        "v1.2.4-dev.1.gabc1234",
+        "v1.2.4-dev.1+gabc1234",
         "ahead by a patch"
     );
     assert_eq!(
         text("2.0.0-alpha.1", &state(false, false, 1)),
-        "v2.0.0-alpha.1.gabc1234"
+        "v2.0.0-alpha.1.dev.1+gabc1234"
     );
 }
 
@@ -403,10 +408,10 @@ fn test_a_version_not_ahead_of_the_tag_targets_the_tags_next_patch_with_a_warnin
         &Template::default(),
     )
     .unwrap();
-    assert_eq!(behind.text(), "v1.2.4-dev.5.gabc1234");
+    assert_eq!(behind.text(), "v1.2.4-dev.5+gabc1234");
     assert_eq!(
         behind.warnings,
-        vec![Warning::NotAheadOfTag {
+        vec![Warning::BehindTag {
             version: "1.2.0".to_string(),
             tag: "v1.2.3".to_string()
         }]
@@ -419,8 +424,11 @@ fn test_a_version_not_ahead_of_the_tag_targets_the_tags_next_patch_with_a_warnin
         &Template::default(),
     )
     .unwrap();
-    assert_eq!(same.text(), "v1.2.4-dev.5.gabc1234");
-    assert_eq!(same.warnings.len(), 1);
+    assert_eq!(same.text(), "v1.2.4-dev.5+gabc1234");
+    assert!(
+        same.warnings.is_empty(),
+        "equal is the normal case just after a release: no warning"
+    );
     let release = stamp(
         &equal,
         Some("v"),
@@ -435,10 +443,9 @@ fn test_a_version_not_ahead_of_the_tag_targets_the_tags_next_patch_with_a_warnin
 fn test_a_declared_prerelease_below_the_tag_is_dropped_for_the_tags_next_patch() {
     assert_eq!(
         text("1.2.3-rc.1", &state(false, false, 2)),
-        "v1.2.4-dev.2.gabc1234"
+        "v1.2.4-dev.2+gabc1234"
     );
 }
-
 #[test]
 fn test_short_and_medium_hashes_are_the_first_seven_and_twelve_characters() {
     let state = state(false, false, 1);
@@ -482,7 +489,7 @@ fn test_the_hash_lengths_are_an_input() {
         &template,
     )
     .unwrap();
-    assert_eq!(stamped.text(), "v1.2.4-dev.5.gabc1234def");
+    assert_eq!(stamped.text(), "v1.2.4-dev.5+gabc1234def");
     let medium = Template::from_rules(vec![Rule::new(
         vec![],
         Target::Prerelease,
@@ -520,9 +527,23 @@ fn test_the_warnings_are_coded_diagnostics_with_a_fix() {
         bare: "1.2.3".to_string(),
     };
     assert_eq!(prefixed.code(), "versionator-stamp-prefixed-version");
-    let not_ahead = Warning::NotAheadOfTag {
+    let not_ahead = Warning::BehindTag {
         version: "1.2.0".to_string(),
         tag: "v1.2.3".to_string(),
     };
-    assert_eq!(not_ahead.code(), "versionator-stamp-not-ahead-of-tag");
+    assert_eq!(not_ahead.code(), "versionator-stamp-behind-tag");
+}
+
+#[test]
+fn test_a_version_equal_to_a_prerelease_tag_goes_on_from_it() {
+    let mut rc = state(false, false, 3);
+    rc.latest_tag = Some("v1.3.0-rc.1".to_string());
+    let declared = Version::parse("1.3.0-rc.1").unwrap();
+    let stamped = stamp(&declared, Some("v"), Some(&rc), &Template::default()).unwrap();
+    assert_eq!(stamped.text(), "v1.3.0-rc.1.dev.3+gabc1234");
+    assert!(stamped.warnings.is_empty());
+    rc.latest_tag = Some("v1.3.0-rc.2".to_string());
+    let behind = stamp(&declared, Some("v"), Some(&rc), &Template::default()).unwrap();
+    assert_eq!(behind.text(), "v1.3.1-dev.3+gabc1234");
+    assert_eq!(behind.warnings.len(), 1);
 }

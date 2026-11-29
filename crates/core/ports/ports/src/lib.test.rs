@@ -64,7 +64,7 @@ fn test_a_stamp_is_made_from_what_the_ports_give() {
     let state = repository.state(clock.now()).unwrap();
     let declared = Version::parse("1.2.3").unwrap();
     let stamped = stamp(&declared, Some("v"), state.as_ref(), &Template::default()).unwrap();
-    assert_eq!(stamped.text(), "v1.2.4-dev.5.gabc1234");
+    assert_eq!(stamped.text(), "v1.2.4-dev.5+gabc1234");
 }
 
 #[test]
