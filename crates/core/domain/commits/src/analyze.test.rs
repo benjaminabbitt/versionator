@@ -98,6 +98,24 @@ fn test_before_1_0_the_levels_are_compared_after_the_rule() {
 }
 
 #[test]
+fn test_a_footer_on_a_plain_message_is_softened_like_a_breaking_header() {
+    assert_eq!(
+        analyze_all(&["tidy\n\nBREAKING CHANGE: x"], 0).bump,
+        Kind::Minor
+    );
+    assert_eq!(
+        analyze_all(&["tidy\n\nBREAKING CHANGE: x"], 1).bump,
+        Kind::Major
+    );
+    let strict = analyze(
+        &["tidy\n\nBREAKING CHANGE: x"],
+        Mode::All,
+        context(0, Pre1_0::Strict),
+    );
+    assert_eq!(strict.bump, Kind::Major);
+}
+
+#[test]
 fn test_a_semver_marker_is_not_softened_before_1_0() {
     assert_eq!(
         analyze_all(&["chore: x +semver:major"], 0).bump,

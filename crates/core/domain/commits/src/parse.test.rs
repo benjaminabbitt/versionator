@@ -66,10 +66,29 @@ fn test_a_footer_must_start_its_line_and_have_something_after_the_colon() {
 }
 
 #[test]
-fn test_a_footer_counts_only_under_a_conventional_header() {
+fn test_a_footer_counts_on_any_message() {
     let commit = parsed("tidy things\n\nBREAKING CHANGE: the api moved");
-    assert_eq!(commit.kind, Kind::None);
+    assert_eq!(commit.kind, Kind::Major);
+    assert!(commit.breaking);
     assert_eq!(commit.format, Format::Unknown);
+    assert_eq!(
+        parse_commit("tidy\nBREAKING-CHANGE: x", Mode::Conventional).kind,
+        Kind::Major
+    );
+    assert_eq!(
+        parse_commit("tidy\nBREAKING CHANGE: x", Mode::Semver).kind,
+        Kind::None,
+        "markers only: no footers"
+    );
+}
+
+#[test]
+fn test_a_marker_wins_over_a_footer() {
+    let commit = parsed("tidy\n\nBREAKING CHANGE: x\n+semver:patch");
+    assert_eq!(
+        (commit.kind, commit.format, commit.breaking),
+        (Kind::Patch, Format::Marker, false)
+    );
 }
 
 #[test]
@@ -126,7 +145,13 @@ fn test_a_marker_may_be_anywhere_and_the_first_valid_one_counts() {
     assert_eq!(parsed("+semver:minor at the start").kind, Kind::Minor);
     assert_eq!(parsed("x +semver:huge +semver:patch").kind, Kind::Patch);
     assert_eq!(parsed("x +semver:major +semver:minor").kind, Kind::Major);
-    assert_eq!(parsed("x +semver:majority").kind, Kind::Major);
+    assert_eq!(parsed("x +semver:major, y").kind, Kind::Major);
+    assert_eq!(parsed("x +semver:major-ish").kind, Kind::Major);
+    assert_eq!(
+        parsed("x +semver:major").kind,
+        Kind::Major,
+        "the word may end the message"
+    );
 }
 
 #[test]
@@ -136,6 +161,20 @@ fn test_things_that_are_not_markers() {
     assert_eq!(parsed("x +semver major").format, Format::Unknown);
     assert_eq!(parsed("x +semver:").format, Format::Unknown);
     assert_eq!(parsed("x +semver:mino").format, Format::Unknown);
+    for word in [
+        "majority", "minority", "patching", "skipped", "major_", "major2", "Majors",
+    ] {
+        assert_eq!(
+            parsed(&format!("x +semver:{word}")).format,
+            Format::Unknown,
+            "{word}"
+        );
+    }
+    assert_eq!(
+        parsed("x +semver:majority +semver:patch").kind,
+        Kind::Patch,
+        "a later whole word still counts"
+    );
 }
 
 #[test]

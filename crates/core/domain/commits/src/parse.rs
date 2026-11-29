@@ -1,9 +1,11 @@
 //! Reading one commit message.
 //!
-//! The forms and their edges are the Go build's (`internal/commitparser`):
-//! a `+semver:` marker anywhere wins; else a conventional header on the first
-//! line, `type(scope)!: description`, whose `!` or a `BREAKING CHANGE:` footer
-//! makes it breaking.
+//! The forms are the Go build's (`internal/commitparser`) with two fixes: a
+//! `+semver:` marker anywhere wins (its word must be a whole word, so
+//! `+semver:majority` is none); else a conventional header on the first line,
+//! `type(scope)!: description`, whose `!` makes it breaking; and a
+//! `BREAKING CHANGE:` footer makes any message breaking, with or without a
+//! conventional header.
 
 use crate::{Kind, Mode};
 
@@ -46,27 +48,28 @@ pub fn parse_commit(message: &str, mode: Mode) -> ParsedCommit {
     }
     if mode.reads_conventional() {
         let first_line = message.split('\n').next().unwrap_or_default();
-        if let Some(header) = header(first_line) {
+        let header = header(first_line);
+        if let Some(header) = &header {
             commit.format = Format::Conventional;
             commit.commit_type = header.commit_type.to_ascii_lowercase();
             commit.scope = header.scope.to_string();
-            commit.breaking = header.bang || breaking_footer(message);
-            commit.kind = if commit.breaking {
-                Kind::Major
-            } else {
-                match commit.commit_type.as_str() {
-                    "feat" => Kind::Minor,
-                    "fix" => Kind::Patch,
-                    _ => Kind::None,
-                }
-            };
         }
+        commit.breaking = header.as_ref().is_some_and(|h| h.bang) || breaking_footer(message);
+        commit.kind = if commit.breaking {
+            Kind::Major
+        } else {
+            match commit.commit_type.as_str() {
+                "feat" => Kind::Minor,
+                "fix" => Kind::Patch,
+                _ => Kind::None,
+            }
+        };
     }
     commit
 }
 
-/// `\+semver:\s*(major|minor|patch|skip)`, case-insensitive, the first
-/// occurrence that has one of the words after it.
+/// `\+semver:\s*(major|minor|patch|skip)\b`, case-insensitive, the first
+/// occurrence that has one of the words after it, as a whole word.
 fn marker(message: &str) -> Option<Kind> {
     const OPENING: &[u8] = b"+semver:";
     const WORDS: [(&[u8], Kind); 4] = [
@@ -84,10 +87,13 @@ fn marker(message: &str) -> Option<Kind> {
         })?;
         let after = skip_spaces(after);
         WORDS.iter().find_map(|(word, kind)| {
-            after
+            let head = after
                 .get(..word.len())
-                .filter(|head| head.eq_ignore_ascii_case(word))
-                .map(|_| *kind)
+                .filter(|head| head.eq_ignore_ascii_case(word))?;
+            let whole = after
+                .get(head.len())
+                .is_none_or(|next| !(next.is_ascii_alphanumeric() || *next == b'_'));
+            whole.then_some(*kind)
         })
     })
 }

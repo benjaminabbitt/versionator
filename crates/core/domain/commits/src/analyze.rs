@@ -15,12 +15,11 @@ pub struct Context {
 
 impl Context {
     /// The kind a commit asks for here. While the major is 0 (and the rule is
-    /// `unstable`) a conventional commit's breaking change is a minor and its
-    /// feature a patch; a `+semver:` marker is an order, and stays.
+    /// `unstable`) a breaking change is a minor and a feature a patch; a
+    /// `+semver:` marker is an order, and stays.
     fn effective(&self, commit: &ParsedCommit) -> Kind {
-        let softened = commit.format == Format::Conventional
-            && self.major == 0
-            && self.pre_1_0 == Pre1_0::Unstable;
+        let softened =
+            commit.format != Format::Marker && self.major == 0 && self.pre_1_0 == Pre1_0::Unstable;
         match (softened, commit.kind) {
             (true, Kind::Major) => Kind::Minor,
             (true, Kind::Minor) => Kind::Patch,
