@@ -1,7 +1,7 @@
 [package]
 name = "versionator-ports"
 version = "0.1.0"
-description = "The ports versionator's application drives"
+description = "The ports versionator's application drives: what the pure domain is given and never fetches"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -12,6 +12,7 @@ versionator-version.workspace = true
 versionator-commits.workspace = true
 versionator-stamp.workspace = true
 versionator-emit.workspace = true
+coded-diagnostic.workspace = true
 
 [lints]
 workspace = true
