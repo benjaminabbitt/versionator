@@ -33,8 +33,8 @@
 # and this recipe, which the hooks call: `lint` (clippy, through `_run`).
 #
 # Needs bash, git, jq, flock, setsid, ps and pkill (util-linux, procps),
-# cargo-nextest, cargo-deny, cherenkov (gdb 14 or later), gitleaks and lefthook. A missing
-# tool fails its gate; nothing skips.
+# cargo-nextest, cargo-deny, cherenkov (with GDB 14 or later, for the mutation
+# gate), gitleaks and lefthook. A missing tool fails its gate; nothing skips.
 
 gates_root := justfile_directory()
 
@@ -45,7 +45,7 @@ gates_root := justfile_directory()
 #     FAIL <gate>: <summary> (full log: target/logs/<gate>.log)
 # then only the extract that matters, taken from the tool's own terse or
 # structured output (nextest's failure output, cargo's short messages,
-# rustfmt's file list, cherenkov's events). The full output is always in the log, and
+# rustfmt's file list, the mutation run's survivors). The full output is always in the log, and
 # the exit code is the tool's. VERBOSE=1 runs each tool with its full output,
 # shown as well as logged.
 
@@ -362,69 +362,267 @@ _require-nextest gate:
     fi
 
 # Mutation-test what the commit changes, by hand while tests are written and
-# judged; no git hook runs it. cherenkov (a debugger applies each mutant to a
-# test binary built once, so nothing is recompiled per mutant) over the staged
-# diff (`--in-diff`), in the STAGED tree (`_staged-tree`), judged by
-# `mutation_thresholds`; it fails with the per-tier verdict and the surviving
-# mutants listed. gates/cherenkov-judge.sh runs and judges it and keeps
-# events.jsonl, verdicts.jsonl and deficiencies.jsonl (what cherenkov could not
-# run yet) in target/logs/mutants-staged/; its config (excludes, test_workspace
-# = false: a mutant is judged by its own package's tests) is the repository's
-# .cargo/mutants.toml. A missing cherenkov or a gdb older than 14 fails rather
-# than skipping: a mutation run that passes by not running tested nothing.
+# judged; no git hook runs it. `cherenkov run --in-diff` over the staged diff,
+# in the STAGED tree (`_staged-tree`), judged by `mutation_thresholds`; it
+# fails with the per-tier verdict and the surviving mutants listed. Cherenkov
+# is a debugger-driven mutation tester: it builds each package's tests once and
+# applies every mutant under GDB, which is why a run takes seconds where
+# rebuilding for each mutant takes minutes. Its event stream is the log, kept
+# with the deficiency log (the mutants it cannot run) in
+# target/logs/mutants-staged/ (mutants-paths: mutants-paths/); its config (excludes, test_workspace) is the
+# repository's .cargo/mutants.toml. Needs cherenkov and GDB 14 or later
+# (`_require-cherenkov`); a missing one fails rather than skipping: a mutation
+# run that passes by not running tested nothing.
 #
-# A diff that changes tests plans every function of their packages, judged by
-# the changed tests alone. Red tests fail it, on every branch: when the staged
-# tree's tests fail unmutated no mutant can be judged, and a run that judged
-# nothing has shown nothing; judge the commit that turns the tests green.
+# Red tests fail it, on every branch: when the staged tree's tests fail
+# unmutated, no mutant can be judged, and a run that judged nothing has shown
+# nothing; judge the commit that turns the tests green.
+#
+# A pass names the mutants cherenkov could not run (unsupported): they are
+# outside the kill rate, which is not a statement that the tests cover them.
 [no-exit-message]
-mutants-staged:
+mutants-staged: _require-cherenkov
     #!/usr/bin/env bash
     set -euo pipefail
-    if [ -z "$(git -C '{{gates_root}}' diff --cached --name-only HEAD -- '*.rs')" ]; then
+    root='{{gates_root}}'
+    if [ -z "$(git -C "$root" diff --cached --name-only HEAD -- '*.rs' ':(exclude)*.test.rs')" ]; then
         echo "ok   mutants-staged (no mutants: the staged change touches no Rust source)"
         exit 0
     fi
-    exec just --justfile '{{gates_root}}/rust.justfile' _staged-tree _mutants-affected
+    rc=0
+    just --justfile "$root/rust.justfile" _staged-tree _mutants-affected || rc=$?
+    just --justfile "$root/rust.justfile" _mutants-note mutants-staged "$rc"
+    exit "$rc"
+
+# Mutation-test whole directories of the COMMITTED tree, not a diff: every
+# mutant of the Rust sources under each path, judged by `mutation_thresholds`
+# as `mutants-staged` is, with its logs in target/logs/mutants-paths/. The
+# scheduled run (templates/ci.yml) is `just mutants-paths crates`.
+#     just mutants-paths crates/core/domain/version
+[no-exit-message]
+mutants-paths +paths: _require-cherenkov
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root='{{gates_root}}'
+    rc=0
+    just --justfile "$root/rust.justfile" _commit-tree HEAD _mutants-paths-affected {{paths}} || rc=$?
+    just --justfile "$root/rust.justfile" _mutants-note mutants-paths "$rc"
+    exit "$rc"
+
+# After a passing run: how many mutants cherenkov could not run, which the kill
+# rate leaves out.
+[positional-arguments]
+_mutants-note gate rc:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    summary=${GATE_LOG_DIR:-{{gates_root}}/target/logs}/$1/summary.txt
+    if [ "$2" -eq 0 ] && [ -s "$summary" ]; then
+        echo "note: $(cat "$summary") (target/logs/$1/deficiencies.jsonl)"
+    fi
+
+# Cherenkov and the debugger it drives: GDB 14 or later is the Rust path's
+# floor (earlier GDBs lack what its evaluator needs).
+_require-cherenkov:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! cherenkov --version >/dev/null 2>&1; then
+        echo "FAIL mutants-staged: cherenkov is not installed; the mutation gate cannot pass by not running." >&2
+        echo "Install it: see gates/README.md, Mutation testing (cherenkov has no published release; build it from its repository)." >&2
+        exit 1
+    fi
+    gdb_major=$(gdb --version 2>/dev/null | sed -n '1s/.* \([0-9][0-9]*\)\.[0-9][0-9.]*.*/\1/p')
+    if [ -z "$gdb_major" ] || [ "$gdb_major" -lt 14 ]; then
+        echo "FAIL mutants-staged: cherenkov needs GDB 14 or later (found: ${gdb_major:-none})." >&2
+        exit 1
+    fi
 
 # Inside the staged tree: `_mutants-judge`, run as the gate.
 [no-exit-message]
 _mutants-affected:
-    @just --justfile '{{gates_root}}/rust.justfile' _run mutants-staged "staged diff" mutants just --justfile '{{gates_root}}/rust.justfile' _mutants-judge
+    @just --justfile '{{gates_root}}/rust.justfile' _run mutants-staged "staged diff" mutants just --justfile '{{gates_root}}/rust.justfile' _mutants-judge mutants-staged
 
-# The staged diff, as cherenkov's `--in-diff` reads it (no context lines: only
-# the lines the commit adds), judged tier by tier.
-[no-exit-message]
-_mutants-judge:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    root='{{gates_root}}'
-    work=$(mktemp -d)
-    trap 'rm -rf "$work"' EXIT
-    git diff --cached --no-color --no-ext-diff --no-renames -U0 --src-prefix=a/ --dst-prefix=b/ HEAD -- '*.rs' > "$work/staged.patch"
-    "$root/gates/cherenkov-judge.sh" "$root" "${GATE_LOG_DIR:-$root/target/logs}/mutants-staged" "{{mutation_thresholds}}" "$work/staged.patch"
-
-# Mutation-test whole directories of the COMMITTED tree (not a diff): every
-# mutant of the Rust sources under each path, judged by `mutation_thresholds`.
-# `just mutants-paths crates/core/domain/version`
-[no-exit-message]
-mutants-paths +paths:
-    @just --justfile '{{gates_root}}/rust.justfile' _commit-tree HEAD _mutants-paths-affected {{paths}}
-
+# Inside the commit's tree: `_mutants-judge` over the paths.
 [positional-arguments]
 [no-exit-message]
 _mutants-paths-affected +paths:
-    @just --justfile '{{gates_root}}/rust.justfile' _run mutants-paths "$*" mutants just --justfile '{{gates_root}}/rust.justfile' _mutants-paths-judge "$@"
+    @just --justfile '{{gates_root}}/rust.justfile' _run mutants-paths "$*" mutants just --justfile '{{gates_root}}/rust.justfile' _mutants-judge mutants-paths "$@"
 
+# Mutate and judge each tier's kill rate (the arithmetic is
+# gates/mutants-judge.sh's). With no path, the target is the staged diff; with
+# paths, every mutant of the Rust sources under them. `feature_rules` turns on
+# the features of the packages the diff or the paths touch, after
+# `features_prepare`.
+#
+# The staged diff omits test files (`*.test.rs`, tests/): cherenkov plans every
+# function of a package whose tests a diff changes, and a gate that judged code
+# the commit did not touch would credit or blame it for the wrong change. Even
+# so, `cherenkov plan --in-diff` is checked against the diff before anything
+# runs (`mutants-judge.sh guard`): a planned mutant outside the diff's added
+# lines fails the gate by name rather than being judged. A failing verdict goes
+# to verdict.txt beside the events: its summary line, then the kill rate by
+# tier, for `_extract-mutants`.
+#
+# cherenkov runs in a session of its own (setsid), and whatever is left in
+# that session when it ends, or when the gate is interrupted, is killed
+# (`reap`) and named in the log: a test process that outlives its run under
+# the debugger would otherwise run until the machine restarts. No such process
+# can hold the staged tree's lock either: fd 9 is closed for the run. Only the
+# session's processes are touched; nothing started outside the run is in it.
+# A run that writes nothing for 25 minutes is hung and is stopped.
+# CHERENKOV_JOBS (default 3) is the number of mutants run at once.
 [positional-arguments]
 [no-exit-message]
-_mutants-paths-judge +paths:
+_mutants-judge gate *paths:
     #!/usr/bin/env bash
     set -euo pipefail
     root='{{gates_root}}'
-    globs=()
-    for path in "$@"; do globs+=("${path%/}/**/*.rs"); done
-    exec "$root/gates/cherenkov-judge.sh" "$root" "${GATE_LOG_DIR:-$root/target/logs}/mutants-paths" "{{mutation_thresholds}}" - "${globs[@]}"
+    judge="$root/gates/mutants-judge.sh"
+    gate=$1
+    shift
+    out=${GATE_LOG_DIR:-$root/target/logs}/$gate
+    rm -rf "$out"
+    mkdir -p "$out"
+    verdict() { printf '%s\n' "$@" | tee -a "$out/verdict.txt"; }
+    work=$(mktemp -d)
+    # The run's session id: its leader's pid, written by the leader.
+    session="$work/session"
+    reap() {
+        local sid left
+        sid=$(cat "$session" 2>/dev/null) || return 0
+        [ -n "$sid" ] || return 0
+        left=$(ps -o pid=,args= -s "$sid" 2>/dev/null) || true
+        if [ -n "$left" ]; then
+            echo "$gate: killed what the run left running:"
+            sed 's/^ */  /' <<< "$left"
+            pkill -KILL -s "$sid" || true
+        fi
+    }
+    # The viability check leaves a copy of the tree under the target directory.
+    trap 'reap; rm -rf "$work" "$root/target/cherenkov-viability"' EXIT
+    # versionator's deviation from the kit: cherenkov picks Go for a directory
+    # with a go.mod, whatever else is in it, so the Go module's files are
+    # dropped from this throwaway tree (never from the checkout) and the
+    # Cargo workspace is what runs. See gates/README.md.
+    rm -f "$root/go.mod" "$root/go.sum"
+    trap 'exit 130' INT TERM HUP
+    target=()
+    if [ "$#" -eq 0 ]; then
+        # -U0: the added lines, exactly, for the guard; cherenkov keeps a
+        # mutant whose span touches one.
+        git diff --cached -U0 --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ HEAD \
+            -- '*.rs' ':(exclude)*.test.rs' ':(exclude)*/tests/*' > "$work/staged.patch"
+        target=(--in-diff "$work/staged.patch")
+    else
+        for path in "$@"; do target+=(-f "${path%/}/**/*.rs"); done
+    fi
+    # Whether a package's directory is touched by the staged diff or the paths.
+    touches() {
+        local dir=$1 path
+        if [ "${#paths[@]}" -eq 0 ]; then
+            grep -qF "+++ b/$dir/" "$work/staged.patch"
+            return
+        fi
+        for path in "${paths[@]}"; do
+            path=${path%/}
+            [[ "$dir/" == "$path/"* || "$path/" == "$dir/"* ]] && return 0
+        done
+        return 1
+    }
+    paths=("$@")
+    read -ra rules <<< "{{feature_rules}}"
+    cargs=()
+    features=0
+    if [ "${#rules[@]}" -gt 0 ]; then
+        declare -A dir_of=()
+        while IFS=$'\t' read -r name dir; do dir_of[$name]=$dir; done < <(cargo metadata --format-version 1 --no-deps \
+            --offline --manifest-path "$root/Cargo.toml" | jq -r --arg root "$root/" \
+            '.packages[] | "\(.name)\t\(.manifest_path | ltrimstr($root) | rtrimstr("/Cargo.toml"))"')
+        for rule in "${rules[@]}"; do
+            dir=${dir_of[${rule%%=*}]:-}
+            if [ -n "$dir" ] && touches "$dir"; then
+                cargs+=(--cargo-arg "--features=${rule#*=}")
+                features=1
+            fi
+        done
+    fi
+    if [ "$features" -eq 1 ] && [ -n "{{features_prepare}}" ]; then
+        just --justfile "$root/rust.justfile" {{features_prepare}}
+    fi
+    if [ "$#" -eq 0 ]; then
+        if [ ! -s "$work/staged.patch" ]; then
+            echo "$gate: no mutants: the staged diff changes no mutable code."
+            exit 0
+        fi
+        # The plan, before the run: what cherenkov would judge, against what
+        # the diff changed.
+        cherenkov plan "$root" "${target[@]}" --format json > "$out/plan.jsonl" 2> "$out/plan.stderr" || {
+            verdict "cherenkov plan failed (exit $?)" "plan log: target/logs/$gate/plan.stderr"
+            exit 1
+        }
+        if ! jq -e -s 'any(.[]; .event == "mutant.planned")' "$out/plan.jsonl" > /dev/null; then
+            echo "$gate: no mutants: the staged diff changes no mutable code."
+            exit 0
+        fi
+        if over=$("$judge" guard "$work/staged.patch" "$out/plan.jsonl"); then :; else
+            n=$(grep -c . <<< "$over")
+            verdict "cherenkov --in-diff planned $n mutants outside the staged diff; judging code the commit did not change is refused" \
+                "$(head -n 15 <<< "$over" | sed 's/^/  /')" \
+                "plan: target/logs/$gate/plan.jsonl"
+            exit 1
+        fi
+    fi
+    # CARGO_TARGET_DIR unset, the shared target directory linked as the tree's
+    # own target/: cherenkov's viability check (rustc's verdict on which
+    # replacements compile) is skipped whenever the variable is set, to any
+    # value, and every replacement rustc rejects is then reported as a mutant
+    # cherenkov cannot run, or run anyway. The link keeps builds warm across
+    # runs, as the variable did.
+    if [ -n "${CARGO_TARGET_DIR:-}" ] && [ ! -e "$root/target" ]; then
+        mkdir -p "$CARGO_TARGET_DIR"
+        ln -s "$CARGO_TARGET_DIR" "$root/target"
+    fi
+    rc=0
+    # In the background, so an interrupt is handled at once rather than once
+    # the run ends: the trap's exit reaps the session, the debuggees too.
+    # --ephemeral: no run is carried over from an earlier plan.
+    setsid --wait bash -c 'echo $$ > "$1"; shift; exec "$@"' mutants-session "$session" \
+        env -u CARGO_TARGET_DIR cherenkov run "$root" "${target[@]}" --format json --ephemeral \
+        --jobs "${CHERENKOV_JOBS:-3}" --verdicts "$out/verdicts.jsonl" \
+        --deficiency-log "$out/deficiencies.jsonl" "${cargs[@]}" \
+        > "$out/events.jsonl" 2> "$out/run.stderr" 9>&- &
+    pid=$!
+    while kill -0 "$pid" 2>/dev/null; do
+        sleep 5
+        last=$(stat -c %Y "$out/events.jsonl" "$out/run.stderr" | sort -n | tail -n 1)
+        if [ $(($(date +%s) - last)) -gt 1500 ]; then
+            verdict "cherenkov wrote nothing for 25 minutes and was stopped"
+            kill "$pid" 2>/dev/null || true
+            break
+        fi
+    done
+    wait "$pid" || rc=$?
+    reap
+    failed=$(jq -rs 'map(select(.event == "program.failed") | .reason) | first // empty' "$out/events.jsonl" 2>/dev/null || true)
+    if [ -n "$failed" ]; then
+        verdict "the tree's tests cannot run unmutated (cherenkov baseline); fix them first" \
+            "reason: $failed" "events: target/logs/$gate/events.jsonl"
+        exit 1
+    fi
+    if [ "$rc" -ne 0 ]; then
+        verdict "cherenkov failed before a verdict (exit $rc)" "run log: target/logs/$gate/run.stderr"
+        exit 1
+    fi
+    jrc=0
+    report=$("$judge" judge "{{mutation_thresholds}}" "$out/events.jsonl" "$out") || jrc=$?
+    case "$jrc" in
+        0) echo "$gate: kill rate by tier:"; sed 's/^/  /' <<< "$report" ;;
+        1)
+            echo "$gate: kill rate by tier:"; sed 's/^/  /' <<< "$report"
+            verdict "below the kill-rate threshold: $(grep '^FAIL' <<< "$report" | sed 's/^FAIL  //; s/;.*//' | paste -sd ';' | sed 's/;/; /g')" \
+                "kill rate by tier:" "$(sed 's/^/  /' <<< "$report")"
+            exit 1 ;;
+        *) verdict "$report" "events: target/logs/$gate/events.jsonl"; exit 1 ;;
+    esac
 
 # Run a recipe of the STAGED tree: HEAD checked out into a throwaway git
 # worktree with `git diff --cached` applied on top, so the recipe sees what the
@@ -760,22 +958,25 @@ _extract-secrets log rc:
     cat "$1"
     echo "A real credential: unstage it and rotate it. A test fixture: end its line with 'gitleaks:allow'."
 
-# The mutants verdict (cherenkov-judge.sh), then the survivors from missed.txt
-# and what cherenkov could not run from deficiencies.jsonl.
+# The mutants verdict (`_mutants-judge`), then the survivors and timeouts from
+# the judge's missed.txt and timeout.txt.
 [positional-arguments]
 _extract-mutants log rc:
     #!/usr/bin/env bash
     set -euo pipefail
     dir=${1%.log}
     if [ -s "$dir/verdict.txt" ]; then cat "$dir/verdict.txt"; else echo "cherenkov failed (exit $2)"; fi
-    missed=$dir/missed.txt
+    missed=$dir/missed.txt timeout=$dir/timeout.txt
     if [ -s "$missed" ]; then
         n=$(grep -c . "$missed")
-        echo "surviving mutants ($n; no test failed with the change applied, or none calls it):"
+        echo "surviving mutants ($n; no test failed with the change applied, or none reaches it):"
         head -n 15 "$missed" | sed 's/^/  /'
-        [ "$n" -le 15 ] || echo "  +$((n - 15)) more: target/logs/mutants-staged/missed.txt"
-        echo "Add or sharpen the test that would kill each survivor, stage it, and commit again."
+        [ "$n" -le 15 ] || echo "  +$((n - 15)) more: $missed"
     fi
-    if [ -s "$dir/deficiencies.jsonl" ]; then
-        echo "not run (cherenkov unsupported, not counted): $(grep -c . "$dir/deficiencies.jsonl"); see target/logs/mutants-staged/deficiencies.jsonl"
+    if [ -s "$timeout" ]; then
+        echo "timed out (counted killed):"
+        sed 's/^/  /' "$timeout"
+    fi
+    if [ -s "$missed" ]; then
+        echo "Add or sharpen the test that would kill each survivor, stage it, and commit again."
     fi
