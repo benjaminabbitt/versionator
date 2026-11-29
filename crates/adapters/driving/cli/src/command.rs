@@ -81,6 +81,9 @@ fn output() -> Command {
         .subcommand(
             Command::new("ci")
                 .about("The version as a CI provider's variables")
+                .after_help(
+                    "In a script, ask for the plain text: versionator --format text output ci",
+                )
                 .arg(
                     Arg::new(PROVIDER)
                         .long(PROVIDER)
@@ -112,6 +115,9 @@ fn provider_names() -> String {
 fn emit() -> Command {
     Command::new("emit")
         .about("The version in a language's or tool's format")
+        .after_help(
+            "In a script, ask for the plain text: versionator --format text output emit python",
+        )
         .args_conflicts_with_subcommands(true)
         .arg(emit_format())
         .arg(

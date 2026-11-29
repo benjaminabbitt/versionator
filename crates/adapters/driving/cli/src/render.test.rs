@@ -13,7 +13,8 @@ fn stamp() -> Stamp {
             on_tag: false,
             dirty: true,
             hash: "abc".to_string(),
-            latest_tag: Some("1.2.3".to_string()),
+            latest_tag: Some("v1.2.3".to_string()),
+            latest_version: Some("1.2.3".to_string()),
             commits_since: 3,
         },
         warnings: vec![],
@@ -27,7 +28,8 @@ fn test_the_version_answer_is_the_stamp_and_its_parts() {
     assert_eq!(json["parts"]["core"], "1.2.3");
     assert_eq!(json["parts"]["on_tag"], false);
     assert_eq!(json["parts"]["dirty"], true);
-    assert_eq!(json["parts"]["latest_tag"], "1.2.3");
+    assert_eq!(json["parts"]["latest_tag"], "v1.2.3");
+    assert_eq!(json["parts"]["latest_version"], "1.2.3");
     assert_eq!(json["parts"]["commits_since"], 3);
     assert!(json.get("rendered").is_none());
 }

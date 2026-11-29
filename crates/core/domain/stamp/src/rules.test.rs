@@ -49,6 +49,7 @@ fn test_a_condition_is_judged_by_the_state() {
         branch: branch.map(str::to_string),
         datetime: crate::UtcDateTime::new(2026, 1, 1, 0, 0, 0).unwrap(),
         latest_tag: None,
+        latest_version: None,
     };
     let release = state(true, false, Some("main"));
     assert!(Condition::OnTag.holds(&release));
@@ -88,6 +89,7 @@ fn test_a_rule_holds_when_every_condition_does() {
         branch: None,
         datetime: crate::UtcDateTime::new(2026, 1, 1, 0, 0, 0).unwrap(),
         latest_tag: None,
+        latest_version: None,
     };
     assert!(rule.holds(&state(false, true)));
     assert!(!rule.holds(&state(false, false)));

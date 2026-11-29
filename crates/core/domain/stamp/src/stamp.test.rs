@@ -16,6 +16,7 @@ fn state(on_tag: bool, dirty: bool, commits_since: u64) -> RepoState {
         branch: Some("main".to_string()),
         datetime: UtcDateTime::new(2026, 11, 27, 14, 30, 0).unwrap(),
         latest_tag: Some("v1.2.3".to_string()),
+        latest_version: Some(Version::parse("1.2.3").unwrap()),
     }
 }
 
@@ -97,6 +98,7 @@ fn test_declared_metadata_stays_and_the_commit_and_datetime_follow_it() {
 fn test_a_four_part_version_targets_its_next_patch_with_the_revision_reset() {
     let mut tagged = state(false, false, 1);
     tagged.latest_tag = Some("v1.2.3.4".to_string());
+    tagged.latest_version = Some(Version::parse("1.2.3.4").unwrap());
     assert_eq!(text("1.2.3.4", &tagged), "v1.2.4.0-dev.1+gabc1234");
 }
 
@@ -288,6 +290,7 @@ fn test_a_value_with_dots_is_several_identifiers_and_an_empty_render_adds_none()
     let mut detached = state(false, false, 3);
     detached.branch = None;
     detached.latest_tag = None;
+    detached.latest_version = None;
     assert_eq!(
         stamp(&declared, None, Some(&detached), &template)
             .unwrap()
@@ -344,6 +347,7 @@ fn test_an_empty_segment_is_an_empty_identifier() {
 fn test_with_no_release_tag_the_count_is_from_the_root_commit() {
     let mut untagged = state(false, false, 42);
     untagged.latest_tag = None;
+    untagged.latest_version = None;
     assert_eq!(text("0.1.0", &untagged), "v0.1.0-dev.42+gabc1234");
     untagged.dirty = true;
     assert_eq!(
@@ -366,6 +370,7 @@ fn test_with_no_release_tag_the_count_is_from_the_root_commit() {
 fn test_a_tag_that_is_not_a_version_is_no_release_tag() {
     let mut odd = state(false, false, 3);
     odd.latest_tag = Some("nightly".to_string());
+    odd.latest_version = None;
     assert_eq!(text("1.2.3", &odd), "v1.2.3-dev.3+gabc1234");
 }
 #[test]
@@ -538,11 +543,13 @@ fn test_the_warnings_are_coded_diagnostics_with_a_fix() {
 fn test_a_version_equal_to_a_prerelease_tag_goes_on_from_it() {
     let mut rc = state(false, false, 3);
     rc.latest_tag = Some("v1.3.0-rc.1".to_string());
+    rc.latest_version = Some(Version::parse("1.3.0-rc.1").unwrap());
     let declared = Version::parse("1.3.0-rc.1").unwrap();
     let stamped = stamp(&declared, Some("v"), Some(&rc), &Template::default()).unwrap();
     assert_eq!(stamped.text(), "v1.3.0-rc.1.dev.3+gabc1234");
     assert!(stamped.warnings.is_empty());
     rc.latest_tag = Some("v1.3.0-rc.2".to_string());
+    rc.latest_version = Some(Version::parse("1.3.0-rc.2").unwrap());
     let behind = stamp(&declared, Some("v"), Some(&rc), &Template::default()).unwrap();
     assert_eq!(behind.text(), "v1.3.1-dev.3+gabc1234");
     assert_eq!(behind.warnings.len(), 1);

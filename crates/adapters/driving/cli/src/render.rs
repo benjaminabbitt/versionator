@@ -23,6 +23,7 @@ pub struct PartsAnswer {
     pub dirty: bool,
     pub hash: String,
     pub latest_tag: Option<String>,
+    pub latest_version: Option<String>,
     pub commits_since: u64,
 }
 
@@ -35,6 +36,7 @@ impl VersionAnswer {
             dirty,
             hash,
             latest_tag,
+            latest_version,
             commits_since,
         } = stamp.parts.clone();
         VersionAnswer {
@@ -46,6 +48,7 @@ impl VersionAnswer {
                 dirty,
                 hash,
                 latest_tag,
+                latest_version,
                 commits_since,
             },
             rendered,

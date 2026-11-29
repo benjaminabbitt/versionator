@@ -122,7 +122,8 @@ impl Git {
             hash: hash.clone(),
             branch: branch.clone(),
             datetime: now,
-            latest_tag: selection.latest.as_ref().map(|tag| tag.version.to_string()),
+            latest_tag: selection.latest.as_ref().map(|tag| tag.name.clone()),
+            latest_version: selection.latest.as_ref().map(|tag| tag.version.clone()),
         };
         let facts = Facts {
             hash,

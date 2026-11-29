@@ -89,7 +89,8 @@ Feature: The stamp a build carries
     And the output should contain "\"on_tag\": false"
     And the output should contain "\"dirty\": true"
     And the output should match pattern "(?s)\"hash\": \"[0-9a-f]{7,40}\""
-    And the output should contain "\"latest_tag\": \"1.2.3\""
+    And the output should contain "\"latest_tag\": \"v1.2.3\""
+    And the output should contain "\"latest_version\": \"1.2.3\""
     And the output should contain "\"commits_since\": 5"
 
   @new @readpath

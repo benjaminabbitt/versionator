@@ -39,7 +39,7 @@ fn test_head_on_its_tag_is_on_tag_with_nothing_since() {
     assert!(snapshot.state.on_tag);
     assert!(!snapshot.state.dirty);
     assert_eq!(snapshot.state.commits_since, 0);
-    assert_eq!(snapshot.state.latest_tag.as_deref(), Some("1.2.3"));
+    assert_eq!(snapshot.state.latest_tag.as_deref(), Some("v1.2.3"));
     assert_eq!(snapshot.state.branch.as_deref(), Some("main"));
     assert_eq!(snapshot.state.hash.len(), 40);
     assert_eq!(snapshot.state.hash, repo.run(&["rev-parse", "HEAD"]));
@@ -83,6 +83,7 @@ fn test_with_no_tag_the_commits_are_counted_from_the_root() {
     assert!(!snapshot.state.on_tag);
     assert_eq!(snapshot.state.commits_since, 3);
     assert_eq!(snapshot.state.latest_tag, None);
+    assert_eq!(snapshot.state.latest_version, None);
     assert_eq!(snapshot.facts.commits_since_tag, None);
     assert_eq!(snapshot.facts.version_source_hash, "");
     assert_eq!(snapshot.facts.tag_name, "");
@@ -97,7 +98,7 @@ fn test_the_highest_semver_is_the_base_not_the_newest_tag() {
     repo.tag("v1.9.0");
     repo.commit("three");
     let snapshot = snap(&repo, "1.10.0");
-    assert_eq!(snapshot.state.latest_tag.as_deref(), Some("1.10.0"));
+    assert_eq!(snapshot.state.latest_tag.as_deref(), Some("v1.10.0"));
     assert_eq!(snapshot.state.commits_since, 2);
 }
 
@@ -110,7 +111,7 @@ fn test_tags_that_are_not_versions_of_the_project_are_not_counted_from() {
     repo.tag("nightly");
     repo.tag("tools/v9.0.0");
     let snapshot = snap(&repo, "1.0.0");
-    assert_eq!(snapshot.state.latest_tag.as_deref(), Some("1.0.0"));
+    assert_eq!(snapshot.state.latest_tag.as_deref(), Some("v1.0.0"));
     assert_eq!(snapshot.state.commits_since, 1);
 }
 
@@ -124,7 +125,7 @@ fn test_a_scoped_project_reads_only_its_scoped_tags() {
     let scoped = read(&repo, "2.0.0", "tools/", DirtyCounts::All)
         .unwrap()
         .unwrap();
-    assert_eq!(scoped.state.latest_tag.as_deref(), Some("2.0.0"));
+    assert_eq!(scoped.state.latest_tag.as_deref(), Some("tools/v2.0.0"));
     assert_eq!(scoped.state.commits_since, 1);
     assert_eq!(scoped.facts.tag_name, "");
     let root = snap(&repo, "5.0.0");
@@ -144,7 +145,7 @@ fn test_a_prerelease_tag_is_on_tag_for_its_own_version_only() {
     assert!(!release.state.on_tag);
     assert_eq!(
         release.state.latest_tag.as_deref(),
-        Some("1.0.0"),
+        Some("v1.0.0"),
         "a pre-release is not the released base"
     );
     assert_eq!(release.state.commits_since, 1);
@@ -161,6 +162,7 @@ fn test_a_tag_not_reachable_from_head_is_not_a_base() {
     repo.commit("two");
     let snapshot = snap(&repo, "0.1.0");
     assert_eq!(snapshot.state.latest_tag, None);
+    assert_eq!(snapshot.state.latest_version, None);
     assert_eq!(snapshot.state.commits_since, 2);
 }
 

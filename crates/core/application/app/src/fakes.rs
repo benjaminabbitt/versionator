@@ -38,6 +38,7 @@ pub fn snapshot(on_tag: bool, dirty: bool, commits_since: u64) -> Snapshot {
             branch: Some("main".to_string()),
             datetime: UtcDateTime::new(2026, 11, 27, 14, 30, 0).unwrap(),
             latest_tag: Some("v1.2.3".to_string()),
+            latest_version: Some(versionator_version::Version::parse("1.2.3").unwrap()),
         },
         facts: Facts {
             hash: HASH.to_string(),

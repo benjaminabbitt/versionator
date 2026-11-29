@@ -40,6 +40,7 @@ impl Repository for FakeRepository {
                 branch: Some("main".to_string()),
                 datetime: now,
                 latest_tag: Some("v1.2.3".to_string()),
+                latest_version: Some(Version::parse("1.2.3").unwrap()),
             },
             facts: Facts {
                 hash,

@@ -72,7 +72,7 @@ Feature: Where the stamp's version comes from
     And I create a commit with message "chore: later"
     When I run "versionator output version"
     Then the output should match pattern "^1\.2\.4-dev\.2\+g[0-9a-f]{7}$"
-    And the error output should contain "1.2.3"
+    And the error output should contain "v1.2.3"
 
   @new @assumed @readpath
   Scenario: A prefixed VERSION with no configured prefix renders bare and offers the fix

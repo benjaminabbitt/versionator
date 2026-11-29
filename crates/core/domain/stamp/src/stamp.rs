@@ -38,7 +38,10 @@ pub struct RepoState {
     pub branch: Option<String>,
     /// When the build is made.
     pub datetime: UtcDateTime,
+    /// The tag as git names it (`v1.2.3`, `tools/v1.2.3`).
     pub latest_tag: Option<String>,
+    /// The version that tag names, without scope or prefix.
+    pub latest_version: Option<Version>,
 }
 
 impl RepoState {
@@ -73,6 +76,8 @@ pub struct Parts {
     pub dirty: bool,
     pub hash: String,
     pub latest_tag: Option<String>,
+    /// The version the latest tag names, without scope or prefix.
+    pub latest_version: Option<String>,
     pub commits_since: u64,
 }
 
@@ -142,9 +147,10 @@ fn place(
         identifier(&state.commits_since.to_string())?,
     ];
     let tag = state
-        .latest_tag
-        .as_deref()
-        .and_then(|text| Version::parse(text).ok().map(|tag| (text, tag)));
+        .latest_version
+        .as_ref()
+        .zip(state.latest_tag.as_deref())
+        .map(|(version, name)| (name, version.clone()));
     let target = match tag {
         // Equal to a pre-release tag: the pre-release goes on (`rc.1.dev.3`),
         // not the tag's next patch.
@@ -225,6 +231,7 @@ fn parts(declared: &Version, state: Option<&RepoState>) -> Parts {
         dirty: state.is_some_and(|s| s.dirty),
         hash: state.map(|s| s.hash.clone()).unwrap_or_default(),
         latest_tag: state.and_then(|s| s.latest_tag.clone()),
+        latest_version: state.and_then(|s| s.latest_version.as_ref().map(ToString::to_string)),
         commits_since: state.map_or(0, |s| s.commits_since),
     }
 }
