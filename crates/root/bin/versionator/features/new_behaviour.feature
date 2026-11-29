@@ -1,17 +1,17 @@
 Feature: The stamp a build carries
 
   A build's version is a stamp, a function of where HEAD is and whether the
-  tree is clean. On a version tag with a clean tree it is that tag, bare.
-  Anything else targets the next patch: a dev pre-release counting the commits
-  since the tag and naming the commit, then a datetime when the tree is dirty.
-  The default template also ships a metadata rule, when: dirty -> dirty, so a
-  dirty stamp ends +dirty; a user can remove the rule, and the JSON always
-  carries dirty.
+  tree is clean, in the shape setuptools_scm uses, in SemVer: ordering in the
+  pre-release, identity in the build metadata. On a version tag with a clean
+  tree it is that tag, bare. Anything else is the target version, dev.<count>
+  (the commits since the tag) and +g<hash>, with the UTC datetime (ISO 8601
+  basic, with its Z) added to the metadata when the tree is dirty. Only
+  dev.<count> orders builds: the hash is never in the pre-release.
 
     v1.2.3
-    v1.2.4-dev.5.gabc1234
-    v1.2.4-dev.5.gabc1234.20261127T143000Z+dirty
-    v1.2.4-dev.0.gabc1234.20261127T143000Z+dirty   (on the tag, dirty)
+    v1.2.4-dev.5+gabc1234
+    v1.2.4-dev.5+gabc1234.20261127T143000Z
+    v1.2.4-dev.0+gabc1234.20261127T143000Z      (on the tag, dirty)
 
   The stamp is what `output version` prints; with --format json it carries the
   stamp and its parts.
@@ -36,24 +36,25 @@ Feature: The stamp a build carries
   Scenario: Commits past the tag stamp as the next patch, dev, with the count and the commit
     Given I create 5 commits with message prefix "chore:"
     When I run "versionator output version"
-    Then the output should match pattern "^v1\.2\.4-dev\.5\.g[0-9a-f]{7}$"
+    Then the output should match pattern "^v1\.2\.4-dev\.5\+g[0-9a-f]{7}$"
 
   @new
-  Scenario: A dirty tree adds a datetime and the dirty marker
+  Scenario: A dirty tree adds the datetime to the metadata
     Given I create 5 commits with message prefix "chore:"
     And a file "scratch.txt" with content "untracked"
     When I run "versionator output version"
-    Then the output should match pattern "^v1\.2\.4-dev\.5\.g[0-9a-f]{7}\.\d{8}T\d{6}Z\+dirty$"
+    Then the output should match pattern "^v1\.2\.4-dev\.5\+g[0-9a-f]{7}\.\d{8}T\d{6}Z$"
 
   @new
   Scenario: A dirty tree on the tag is treated like ahead
     Given a file "scratch.txt" with content "untracked"
     When I run "versionator output version"
-    Then the output should match pattern "^v1\.2\.4-dev\.0\.g[0-9a-f]{7}\.\d{8}T\d{6}Z\+dirty$"
+    Then the output should match pattern "^v1\.2\.4-dev\.0\+g[0-9a-f]{7}\.\d{8}T\d{6}Z$"
 
-  # The rule is configuration, not built in; the spelling of removing it is assumed.
+  # The rules are configuration, not built in; the spelling of removing them
+  # is assumed. The datetime is what marks a dirty build.
   @new @assumed
-  Scenario: Removing the dirty rule drops the marker
+  Scenario: A user may remove the metadata rules
     Given a config file with:
       """
       schema_version: 1
@@ -63,7 +64,7 @@ Feature: The stamp a build carries
       """
     And a file "scratch.txt" with content "untracked"
     When I run "versionator output version"
-    Then the output should match pattern "^v1\.2\.4-dev\.0\.g[0-9a-f]{7}\.\d{8}T\d{6}Z$"
+    Then the output should match pattern "^v1\.2\.4-dev\.0$"
 
   @new
   Scenario: The JSON carries dirty when the tree is clean
@@ -82,7 +83,7 @@ Feature: The stamp a build carries
     Given I create 5 commits with message prefix "chore:"
     And a file "scratch.txt" with content "untracked"
     When I run "versionator --format json output version"
-    Then the output should match pattern "(?s)\"stamp\": \"v1\.2\.4-dev\.5\.g[0-9a-f]{7}\.\d{8}T\d{6}Z\+dirty\""
+    Then the output should match pattern "(?s)\"stamp\": \"v1\.2\.4-dev\.5\+g[0-9a-f]{7}\.\d{8}T\d{6}Z\""
     And the output should contain "\"core\": \"1.2.3\""
     And the output should contain "\"prerelease\": \"\""
     And the output should contain "\"on_tag\": false"
@@ -96,11 +97,12 @@ Feature: The stamp a build carries
     Given I create 2 commits with message prefix "chore:"
     And I create a git tag "deploy-1"
     When I run "versionator output version"
-    Then the output should match pattern "^v1\.2\.4-dev\.2\.g[0-9a-f]{7}$"
+    Then the output should match pattern "^v1\.2\.4-dev\.2\+g[0-9a-f]{7}$"
 
   @new
   Scenario: An annotated version tag at HEAD counts as the tag
-    Given I create an annotated git tag "v1.2.4"
+    Given a VERSION file with version "1.2.4"
+    And I create an annotated git tag "v1.2.4"
     When I run "versionator output version"
     Then the output should be "v1.2.4"
 

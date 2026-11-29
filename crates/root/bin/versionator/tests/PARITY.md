@@ -31,7 +31,7 @@ scenario's end).
 | `@parity` | Same behaviour as the Go build; passes against it. | 133 |
 | `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 72 (53 rewritten from Go, 19 written new) |
 | `@bugfix` | One of the five known Go bugs; expected to fail against the Go build. | 10 |
-| `@new` | Behaviour the Go build does not have. | 29 |
+| `@new` | Behaviour the Go build does not have. | 30 |
 | `@smoke` | The harness's own check that it is wired to a binary. | 1 |
 | `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 35 |
 | `@slow` | Slow in the Go suite; kept. | 1 |
@@ -60,8 +60,8 @@ and uses a bare VERSION with the prefix in config.
 | unlovely-referee | VERSION is bare SemVer. The prefix comes only from config or the template. A prefixed VERSION is read with a warning and a fix that rewrites it bare; `v1.2.3` with prefix `v` renders `v1.2.3`, never `vv1.2.3`. | `version_prefix.feature`; `config prefix` and `output version` scenarios are `@changed`; the CI scenarios use a bare VERSION and `prefix: v` in config. |
 | subsonic-gentleman | One model: VERSION holds the declared pre-release (`1.3.0-rc.1`), stamp rules append identifiers after it. The stable/generated split, `--force` gating and the per-call `--prerelease`/`--metadata` options are dropped; `config prerelease\|metadata` shrinks to what remains; old keys migrate on read. | 18 Go scenarios dropped, 21 `@changed` without configuration; `declared_prerelease.feature`; `changed_behaviour.feature` (the removed options are refused, old keys are read). |
 | cryptic-camisole | While major is 0 a breaking change bumps the minor (0.4.2 -> 0.5.0) and a feature the patch; `bump.pre_1_0: unstable\|strict`, default `unstable` (key name assumed); `+semver:major` forces 1.0.0. | `bump_pre_1_0.feature`: `@changed` where the Go build differs, `@parity` where it agrees (1.4.2, `+semver:major`, a fix). |
-| crying-tarnish | A dirty tree on a tag is treated like ahead: `v1.2.4-dev.0.g<hash>.<datetime>`. Only on-tag and clean is bare `v1.2.3`. | `new_behaviour.feature`. |
-| pushy-pasture | `+dirty` is a configurable metadata rule (`when: dirty -> dirty`) in the default template, removable; the JSON always carries `dirty`. | `new_behaviour.feature` (the config spelling of removing the rule is assumed). |
+| crying-tarnish | A dirty tree on a tag counts as dev.0: `v1.2.4-dev.0+g<hash>.<datetime>Z`. Only on-tag and clean is bare `v1.2.3`. | `new_behaviour.feature`. |
+| pushy-pasture | Superseded by the stamp scheme: there is no default `+dirty` rule; the datetime in the metadata marks a dirty build, the JSON always carries `dirty`, and a user rule can still add the word. | `new_behaviour.feature` (the spelling of rules in the config is assumed). |
 | CI flag | `output ci --format=<provider>` is `--provider <name>`, detected from the CI environment when omitted. | `ci_command.feature`: all 12 `@changed`, plus the detection scenario. |
 
 ## Command mapping
@@ -94,13 +94,13 @@ implemented yet.
 | `init hook [--uninstall]` | no init hook; the word is refused (48) | settled |
 | `--ignore-untracked` | unchanged | assumed |
 | `--log-format` | gone with the logger; `support schema` lists `format` and `detailed-exitcode` as global flags | assumed |
-| no stamp | `output version` prints the stamp (`--format json` adds its parts: core, prerelease, on_tag, dirty, hash, latest_tag, commits_since; key names assumed): `v1.2.3` on a clean tag; `v1.2.4-dev.5.gabc1234`; a dirty tree appends `.<datetime>` (`20261127T143000Z`, the instant in ISO 8601 basic form: a `:` cannot be in an identifier) and `+dirty`; on a tag and dirty, `v1.2.4-dev.0.g<hash>.<datetime>Z+dirty`; after a declared pre-release `v1.3.0-rc.1.gabc1234`; VERSION ahead of the latest tag is its own target (`v1.3.0-dev.5.gabc1234`), not ahead of it the tag's next patch with a warning; no release tag, no dev part (`v0.1.0-gabc1234`) | settled |
+| no stamp | `output version` prints the stamp (`--format json` adds its parts: core, prerelease, on_tag, dirty, hash, latest_tag, commits_since; key names assumed), in the setuptools_scm shape in SemVer: ordering in the pre-release, identity in the build metadata. `v1.2.3` on a clean tag; otherwise `v<target>-dev.<count>+g<hash>`, with `.<datetime>` (`20261127T143000Z`: UTC, ISO 8601 basic, with its Z, since a `:` cannot be in an identifier) added to the metadata when dirty (`v1.2.4-dev.5+gabc1234`, `v1.2.4-dev.5+gabc1234.20261127T143000Z`); a dirty tree on the tag is `dev.0`; the target is VERSION when it is ahead of the latest release tag, else the tag's next patch (a warning only when VERSION is behind the tag); with no release tag the count is from the root commit (`v0.1.0-dev.42+gabc1234`); a declared pre-release keeps its identifiers and `dev.<count>` follows them (`v1.3.0-rc.1.dev.5+gabc1234`); the hash is never in the pre-release | settled |
 | template variables are PascalCase (`{{MajorMinorPatch}}`); an unknown one renders empty | snake_case, dotted for groups (`{{major_minor_patch}}`, `{{commit.author}}`, `{{build.date_utc}}`); the old names render with a deprecation warning; an unknown name is an error; values are rendered raw (no HTML escaping); every datetime is RFC 3339, so `date_time_dirty` and the compact datetimes are gone | settled (the new names assumed: one per old name, groups `commit.*` and `build.*`) |
 | `{{x}}` is HTML-escaped; `metadata.git.hashLength` and `VERSIONATOR_HASH_LENGTH` set the hash length | `git.hash.short_length` (default 7) and a medium length; the old key migrates onto it and the variable is dropped | settled (the key spelling assumed; the config is wired later) |
 | a `BREAKING CHANGE:` footer counts only under a conventional header; `+semver:major` matches by prefix | the footer counts on any message; a marker is a whole word | settled (`@bugfix`) |
 | the lexer refuses `1.0.0-vendor`, pseudo-versions and `1.0.0+5-x` | accepted (valid SemVer); `1.0.*` still refused | settled (`@bugfix`) |
 | a prefixed VERSION keeps its prefix | with no configured prefix it renders bare, with a warning and the fix that rewrites VERSION bare | settled |
-| the dirty rule | a metadata rule in the stamp template; removing it drops `+dirty` (`stamp.metadata: []` assumed); JSON always carries `dirty` | rule settled; its spelling assumed |
+| the metadata rules | the default template's rules are `g<short hash>` (off the tag, or dirty on it) and the datetime (dirty); there is no `+dirty` rule; removing them (`stamp.metadata: []` assumed) leaves `dev.<count>` alone; JSON always carries `dirty` | rules settled; their spelling assumed |
 | `output version\|emit`, `config custom\|vars\|prefix`, `init`, `support schema\|completion`, `release`, `bump` and its levels | unchanged | assumed |
 
 Output wording (`not clean`, `already exists`, `unsupported`, `Would bump`) is
@@ -326,9 +326,9 @@ VERSION and a fix.
 | changed_behaviour.feature | An old variable name renders and is reported as deprecated | @changed @assumed |
 | new_behaviour.feature | HEAD on a version tag, clean, stamps as that tag | @new |
 | new_behaviour.feature | Commits past the tag stamp as the next patch, dev, with the count and the commit | @new |
-| new_behaviour.feature | A dirty tree adds a datetime and the dirty marker | @new |
+| new_behaviour.feature | A dirty tree adds the datetime to the metadata | @new |
 | new_behaviour.feature | A dirty tree on the tag is treated like ahead | @new |
-| new_behaviour.feature | Removing the dirty rule drops the marker | @new @assumed |
+| new_behaviour.feature | A user may remove the metadata rules | @new @assumed |
 | new_behaviour.feature | The JSON carries dirty when the tree is clean | @new |
 | new_behaviour.feature | The JSON carries dirty when the tree is dirty | @new |
 | new_behaviour.feature | The JSON carries the stamp and its parts | @new @assumed |
@@ -337,8 +337,8 @@ VERSION and a fix.
 | new_behaviour.feature | A template can tell a release from a build | @new @assumed |
 | new_behaviour.feature | bump on a tagged HEAD has nothing to bump | @new |
 | declared_prerelease.feature | On the tag the stamp is the declared version | @new |
-| declared_prerelease.feature | Commits past the tag append the commit after the pre-release | @new |
-| declared_prerelease.feature | A dirty tree appends the datetime and the dirty marker | @new |
+| declared_prerelease.feature | Commits past the tag put dev.<count> after the pre-release and the commit in the metadata | @new |
+| declared_prerelease.feature | A dirty tree adds the datetime to the metadata | @new |
 | version_prefix.feature | A prefixed VERSION with the prefix in config renders it once | @new |
 | version_prefix.feature | A prefixed VERSION is read with a warning and a fix | @new @assumed |
 | version_prefix.feature | A bare VERSION is read without a warning | @new |
@@ -357,11 +357,12 @@ VERSION and a fix.
 | version_forms.feature | set accepts a Go pseudo-version | @bugfix |
 | version_forms.feature | set accepts metadata of digits and a dash | @bugfix |
 | version_forms.feature | set refuses a wildcard | @parity |
-| stamp_placement.feature | With no release tag the stamp has no dev part | @new |
-| stamp_placement.feature | A dirty tree with no release tag adds the datetime and the dirty marker | @new |
+| stamp_placement.feature | With no release tag the commits are counted from the root commit | @new |
+| stamp_placement.feature | A dirty tree with no release tag adds the datetime to the metadata | @new |
 | stamp_placement.feature | A tag that is not a version is no release tag | @new |
 | stamp_placement.feature | A VERSION ahead of the latest tag is its own target | @new |
-| stamp_placement.feature | A VERSION not ahead of the latest tag targets the tag's next patch and warns | @new @assumed |
+| stamp_placement.feature | A VERSION equal to the latest tag targets the tag's next patch without a warning | @new |
+| stamp_placement.feature | A VERSION behind the latest tag targets the tag's next patch and warns | @new @assumed |
 | stamp_placement.feature | A prefixed VERSION with no configured prefix renders bare and offers the fix | @new @assumed |
 | stamp_placement.feature | The short hash length is configurable | @new @assumed |
 | stamp_placement.feature | The old hashLength key migrates onto it | @new @assumed |
