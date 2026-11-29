@@ -2,12 +2,13 @@
 //! the repository's facts.
 //!
 //! Names are snake_case, and the groups of one thing are dotted
-//! (`commit.author`, `build.date_utc`). The old PascalCase names of the Go
+//! (`commit.author`, `build.date_utc`). Every datetime is RFC 3339
+//! (`2026-11-27T14:30:00Z`). The old PascalCase names of the Go
 //! build stay as deprecated aliases: a template that uses one renders, and is
 //! told (the renderer lists them in [`Rendered::deprecated`]).
 
 use crate::mustache::{Context, Value};
-use versionator_stamp::UtcDateTime;
+use versionator_stamp::{HashLengths, UtcDateTime};
 use versionator_version::Version;
 
 /// The old names, and what replaces each.
@@ -36,22 +37,17 @@ pub const ALIASES: &[(&str, &str)] = &[
     ("UncommittedChanges", "uncommitted_changes"),
     ("Dirty", "dirty"),
     ("VersionSourceHash", "version_source_hash"),
-    ("DateTimeDirty", "date_time_dirty"),
     ("CommitAuthor", "commit.author"),
     ("CommitUser", "commit.author"),
     ("CommitAuthorEmail", "commit.author_email"),
     ("CommitUserEmail", "commit.author_email"),
     ("CommitDate", "commit.date"),
     ("CommitDateTime", "commit.date"),
-    ("CommitDateCompact", "commit.date_compact"),
-    ("CommitDateTimeCompact", "commit.date_compact"),
     ("CommitDateShort", "commit.date_short"),
     ("CommitYear", "commit.year"),
     ("CommitMonth", "commit.month"),
     ("CommitDay", "commit.day"),
     ("BuildDateTimeUTC", "build.date_time_utc"),
-    ("BuildDateTimeCompact", "build.date_time_compact"),
-    ("BuildDateTimeISOBasic", "build.date_time_iso_basic"),
     ("BuildDateUTC", "build.date_utc"),
     ("BuildYear", "build.year"),
     ("BuildMonth", "build.month"),
@@ -91,6 +87,8 @@ pub struct Inputs<'a> {
     pub facts: Option<&'a Facts>,
     /// When the build is made.
     pub build: UtcDateTime,
+    /// How much of the hash `short_hash` and `medium_hash` show.
+    pub hash_lengths: HashLengths,
     /// Variables of the user's: they are set last, by their exact names, and
     /// may replace a built-in one.
     pub custom: &'a [(String, String)],
@@ -176,8 +174,9 @@ fn git_variables(context: &mut Context, inputs: &Inputs<'_>) {
     let changes = facts.map_or(0, |f| f.uncommitted_changes);
 
     context.set_text("hash", hash);
-    context.set_text("short_hash", hash.get(..7).unwrap_or(hash));
-    context.set_text("medium_hash", hash.get(..12).unwrap_or(hash));
+    let lengths = inputs.hash_lengths;
+    context.set_text("short_hash", hash.get(..lengths.short()).unwrap_or(hash));
+    context.set_text("medium_hash", hash.get(..lengths.medium()).unwrap_or(hash));
     context.set_text("branch_name", branch);
     context.set_text("escaped_branch_name", branch.replace('/', "-"));
     context.set_text(
@@ -194,14 +193,6 @@ fn git_variables(context: &mut Context, inputs: &Inputs<'_>) {
     );
     context.set_text("uncommitted_changes", changes.to_string());
     context.set_text("dirty", if changes > 0 { "dirty" } else { "" });
-    context.set_text(
-        "date_time_dirty",
-        if changes > 0 {
-            format!(".{}", inputs.build.digits())
-        } else {
-            String::new()
-        },
-    );
     context.set_text(
         "version_source_hash",
         facts
@@ -233,7 +224,6 @@ fn git_variables(context: &mut Context, inputs: &Inputs<'_>) {
                     .unwrap_or_default(),
             ),
             ("date", when(UtcDateTime::iso)),
-            ("date_compact", when(UtcDateTime::digits)),
             ("date_short", when(UtcDateTime::date)),
             ("year", when(UtcDateTime::year_string)),
             ("month", when(UtcDateTime::month_string)),
@@ -247,8 +237,6 @@ fn build_variables(context: &mut Context, build: &UtcDateTime) {
         "build",
         group(&[
             ("date_time_utc", build.iso()),
-            ("date_time_compact", build.digits()),
-            ("date_time_iso_basic", build.compact()),
             ("date_utc", build.date()),
             ("year", build.year_string()),
             ("month", build.month_string()),

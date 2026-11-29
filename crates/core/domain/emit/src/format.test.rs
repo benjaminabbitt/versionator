@@ -1,4 +1,4 @@
-use versionator_stamp::UtcDateTime;
+use versionator_stamp::{HashLengths, UtcDateTime};
 use versionator_version::Version;
 
 use super::*;
@@ -25,6 +25,7 @@ fn context() -> Context {
         metadata: None,
         facts: Some(&facts),
         build: UtcDateTime::new(2026, 11, 27, 14, 30, 5).unwrap(),
+        hash_lengths: HashLengths::default(),
         custom: &[],
     })
 }
@@ -168,12 +169,12 @@ fn test_dumping_a_template_shows_the_variables_it_uses() {
 }
 
 #[test]
-fn test_a_templates_branch_is_escaped_as_go_escaped_it() {
+fn test_a_templates_values_are_not_html_escaped() {
     let mut context = context();
     context.set("branch_name", crate::Value::Text("feat\"x".to_string()));
     assert!(Format::Json
         .render(&context)
         .unwrap()
         .text
-        .contains("\"branch\": \"feat&#34;x\""));
+        .contains("\"branch\": \"feat\"x\""));
 }

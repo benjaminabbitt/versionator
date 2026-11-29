@@ -8,8 +8,7 @@ fn at(y: u16, mo: u8, d: u8, h: u8, mi: u8, s: u8) -> UtcDateTime {
 #[test]
 fn test_the_formats_of_a_datetime() {
     let moment = at(2026, 11, 27, 14, 30, 5);
-    assert_eq!(moment.compact(), "20261127T143005");
-    assert_eq!(moment.digits(), "20261127143005");
+    assert_eq!(moment.compact(), "20261127T143005Z");
     assert_eq!(moment.iso(), "2026-11-27T14:30:05Z");
     assert_eq!(moment.date(), "2026-11-27");
     assert_eq!(
@@ -25,7 +24,7 @@ fn test_the_formats_of_a_datetime() {
 #[test]
 fn test_every_field_is_zero_padded() {
     let moment = at(7, 1, 2, 3, 4, 5);
-    assert_eq!(moment.compact(), "00070102T030405");
+    assert_eq!(moment.compact(), "00070102T030405Z");
     assert_eq!(moment.iso(), "0007-01-02T03:04:05Z");
     assert_eq!(moment.year_string(), "0007");
     assert_eq!(moment.month_string(), "01");

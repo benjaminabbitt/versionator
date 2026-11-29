@@ -1,16 +1,23 @@
 //! The stamp: the declared version, placed by where HEAD is.
 //!
 //! On a version tag with a clean tree the stamp is the declared version.
-//! Otherwise (ahead of the tag, or dirty on it) it targets the next patch with
-//! `dev.<commits since the tag>`, unless the declared version is already a
-//! pre-release, in which case the identifiers follow it. Then the template's
-//! rules add identifiers. Nothing here reads a clock or git: the state is an
-//! argument.
+//! Otherwise (ahead of the tag, or dirty on it) the declared version is
+//! placed against the latest release tag:
+//!
+//! - no release tag: the declared version, with the rules' identifiers and no
+//!   dev part (`0.1.0-gabc1234`);
+//! - ahead of the tag: the declared version itself, as `dev.<commits since the
+//!   tag>` (or, when it is already a pre-release, the identifiers after it);
+//! - not ahead of it (equal, or behind): the tag's next patch as
+//!   `dev.<commits>`, with a warning.
+//!
+//! Then the template's rules add identifiers. Nothing here reads a clock or
+//! git: the state is an argument.
 
-use versionator_version::{Identifier, Level, Prefix, Version};
+use versionator_version::{Identifier, Level, Version};
 
 use crate::rules::Target;
-use crate::{Error, Rule, Template, UtcDateTime};
+use crate::{Error, HashLengths, Rule, Template, UtcDateTime, Warning};
 
 /// The facts of the repository a stamp depends on.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -31,14 +38,14 @@ pub struct RepoState {
 }
 
 impl RepoState {
-    /// The first 7 characters of the hash.
-    pub fn short_hash(&self) -> &str {
-        self.prefix_of_hash(7)
+    /// The hash's first `lengths.short()` characters.
+    pub fn short_hash(&self, lengths: HashLengths) -> &str {
+        self.prefix_of_hash(lengths.short())
     }
 
-    /// The first 12 characters of the hash.
-    pub fn medium_hash(&self) -> &str {
-        self.prefix_of_hash(12)
+    /// The hash's first `lengths.medium()` characters.
+    pub fn medium_hash(&self, lengths: HashLengths) -> &str {
+        self.prefix_of_hash(lengths.medium())
     }
 
     fn prefix_of_hash(&self, length: usize) -> &str {
@@ -65,13 +72,6 @@ pub struct Parts {
     pub commits_since: u64,
 }
 
-/// Something the caller should say.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum Warning {
-    /// The VERSION file carries a prefix; it holds bare SemVer.
-    PrefixedVersion { found: String },
-}
-
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Stamp {
     pub prefix: String,
@@ -90,51 +90,81 @@ impl Stamp {
 
 /// Stamp `declared` (the VERSION file) at `state` (none outside a
 /// repository). `prefix` is the configured one: `None` when none is
-/// configured (a prefixed VERSION then keeps its own), `Some("")` for no
-/// prefix at all.
+/// configured (a prefixed VERSION then loses its prefix, with a warning),
+/// `Some("")` for no prefix at all.
 pub fn stamp(
     declared: &Version,
     prefix: Option<&str>,
     state: Option<&RepoState>,
     template: &Template,
 ) -> Result<Stamp, Error> {
-    let warnings = declared
+    let mut warnings: Vec<Warning> = declared
         .prefix()
         .map(|found| Warning::PrefixedVersion {
             found: found.as_str().to_string(),
+            bare: declared.with_prefix(None).to_string(),
         })
         .into_iter()
         .collect();
-    let prefix_text = prefix.map(str::to_string).unwrap_or_else(|| {
-        declared
-            .prefix()
-            .map(Prefix::as_str)
-            .unwrap_or_default()
-            .to_string()
-    });
     let mut version = declared.with_prefix(None);
 
     if let Some(state) = state {
-        if (!state.on_tag || state.dirty) && declared.prerelease().is_empty() {
-            version = version.increment(Level::Patch);
-            version = version
-                .with_prerelease_appended(&[
-                    identifier("dev")?,
-                    identifier(&state.commits_since.to_string())?,
-                ])
-                .map_err(|cause| invalid("dev", cause))?;
+        if !state.on_tag || state.dirty {
+            version = place(declared, state, version, &mut warnings)?;
         }
         for rule in template.rules().iter().filter(|rule| rule.holds(state)) {
-            version = apply(rule, state, version)?;
+            version = apply(rule, state, template.hash_lengths(), version)?;
         }
     }
 
     Ok(Stamp {
-        prefix: prefix_text,
+        prefix: prefix.unwrap_or_default().to_string(),
         version,
         parts: parts(declared, state),
         warnings,
     })
+}
+
+/// The version of a build that is not the release: against the latest tag.
+fn place(
+    declared: &Version,
+    state: &RepoState,
+    version: Version,
+    warnings: &mut Vec<Warning>,
+) -> Result<Version, Error> {
+    let Some((tag_text, tag)) = state
+        .latest_tag
+        .as_deref()
+        .and_then(|text| Version::parse(text).ok().map(|tag| (text, tag)))
+    else {
+        return Ok(version);
+    };
+    let dev = [
+        identifier("dev")?,
+        identifier(&state.commits_since.to_string())?,
+    ];
+    if declared.precedence_cmp(&tag) == std::cmp::Ordering::Greater {
+        if declared.prerelease().is_empty() {
+            return version
+                .with_prerelease_appended(&dev)
+                .map_err(|cause| invalid("dev", cause));
+        }
+        return Ok(version);
+    }
+    warnings.push(Warning::NotAheadOfTag {
+        version: declared.to_string(),
+        tag: tag_text.to_string(),
+    });
+    let target = tag
+        .with_prefix(None)
+        .without_metadata()
+        .increment(Level::Patch);
+    let target = target
+        .with_metadata(&declared.metadata_string())
+        .map_err(|cause| invalid("metadata", cause))?;
+    target
+        .with_prerelease_appended(&dev)
+        .map_err(|cause| invalid("dev", cause))
 }
 
 fn identifier(text: &str) -> Result<Identifier, Error> {
@@ -149,8 +179,13 @@ fn invalid(value: &str, cause: versionator_version::Error) -> Error {
 }
 
 /// `rule`'s identifiers added to `version`; none when the value renders empty.
-fn apply(rule: &Rule, state: &RepoState, version: Version) -> Result<Version, Error> {
-    let rendered = rule.render(state);
+fn apply(
+    rule: &Rule,
+    state: &RepoState,
+    lengths: HashLengths,
+    version: Version,
+) -> Result<Version, Error> {
+    let rendered = rule.render(state, lengths);
     if rendered.is_empty() {
         return Ok(version);
     }

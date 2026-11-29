@@ -57,16 +57,13 @@ fn test_names_are_trimmed_inside_the_tag() {
 }
 
 #[test]
-fn test_a_variable_is_html_escaped_as_gos_mustache_does() {
+fn test_a_variable_is_rendered_raw_with_no_html_escaping() {
     let c = context(&[("v", "<a href=\"x\">'&'</a>")]);
-    assert_eq!(
-        render("{{v}}", &c),
-        "&lt;a href=&#34;x&#34;&gt;&#39;&amp;&#39;&lt;/a&gt;"
-    );
+    assert_eq!(render("{{v}}", &c), "<a href=\"x\">'&'</a>");
 }
 
 #[test]
-fn test_triple_braces_and_ampersand_do_not_escape() {
+fn test_triple_braces_and_ampersand_render_the_same_as_double() {
     let c = context(&[("v", "<&>")]);
     assert_eq!(render("{{{v}}}", &c), "<&>");
     assert_eq!(render("{{&v}}", &c), "<&>");

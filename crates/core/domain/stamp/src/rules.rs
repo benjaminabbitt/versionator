@@ -2,7 +2,7 @@
 
 use std::str::FromStr;
 
-use crate::{glob, Error, RepoState};
+use crate::{glob, Error, HashLengths, RepoState};
 
 /// When a rule applies.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -129,12 +129,12 @@ impl Rule {
     }
 
     /// The value with the state's facts in place of its placeholders.
-    pub(crate) fn render(&self, state: &RepoState) -> String {
+    pub(crate) fn render(&self, state: &RepoState, lengths: HashLengths) -> String {
         let mut text = self.value.clone();
         for (name, value) in [
             ("hash", state.hash.clone()),
-            ("short_hash", state.short_hash().to_string()),
-            ("medium_hash", state.medium_hash().to_string()),
+            ("short_hash", state.short_hash(lengths).to_string()),
+            ("medium_hash", state.medium_hash(lengths).to_string()),
             ("datetime", state.datetime.compact()),
             ("commits_since", state.commits_since.to_string()),
             ("branch", state.escaped_branch()),
@@ -150,18 +150,32 @@ impl Rule {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Template {
     rules: Vec<Rule>,
+    hash_lengths: HashLengths,
 }
 
 impl Template {
     /// A template of `rules`, each checked.
     pub fn from_rules(rules: Vec<Rule>) -> Result<Template, Error> {
-        let template = Template { rules };
+        let template = Template {
+            rules,
+            hash_lengths: HashLengths::default(),
+        };
         template.validate()?;
         Ok(template)
     }
 
     pub fn rules(&self) -> &[Rule] {
         &self.rules
+    }
+
+    /// The lengths the template's `{short_hash}` and `{medium_hash}` take.
+    pub fn with_hash_lengths(mut self, hash_lengths: HashLengths) -> Template {
+        self.hash_lengths = hash_lengths;
+        self
+    }
+
+    pub fn hash_lengths(&self) -> HashLengths {
+        self.hash_lengths
     }
 
     pub fn validate(&self) -> Result<(), Error> {
@@ -180,6 +194,7 @@ impl Default for Template {
         let prerelease =
             |when: Vec<Condition>, value: &str| Rule::new(when, Target::Prerelease, value);
         Template {
+            hash_lengths: HashLengths::default(),
             rules: vec![
                 prerelease(vec![Condition::OffTag], "g{short_hash}"),
                 prerelease(vec![Condition::OnTag, Condition::Dirty], "g{short_hash}"),

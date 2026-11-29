@@ -1,7 +1,7 @@
 //! A strict Mustache renderer.
 //!
-//! Variables (`{{name}}`, escaped as Go's `html/template` escapes; `{{{name}}}`
-//! and `{{&name}}`, not), sections (`{{#name}}`), inverted sections
+//! Variables (`{{name}}`, and its spellings `{{{name}}}` and `{{&name}}`; all
+//! render the value as it is, with no HTML escaping), sections (`{{#name}}`), inverted sections
 //! (`{{^name}}`), comments, delimiter changes, dotted names and the standalone
 //! line rule of the Mustache spec. Partials are refused. Unlike the Go build's
 //! renderer a name the context does not hold is an error, not an empty string.
@@ -79,7 +79,6 @@ enum Node {
     Text(String),
     Variable {
         name: String,
-        escaped: bool,
         line: usize,
     },
     Section {
@@ -255,11 +254,7 @@ impl Template {
                 Token::Tag { kind, name, line } => match kind {
                     Kind::Comment | Kind::Delimiters => {}
                     Kind::Variable | Kind::Unescaped => {
-                        current.push(Node::Variable {
-                            name,
-                            escaped: kind == Kind::Variable,
-                            line,
-                        });
+                        current.push(Node::Variable { name, line });
                     }
                     Kind::Section | Kind::Inverted => {
                         stack.push((
@@ -327,11 +322,7 @@ impl<'a> Renderer<'a> {
     fn node(&mut self, node: &'a Node) -> Result<(), Error> {
         match node {
             Node::Text(text) => self.out.push_str(text),
-            Node::Variable {
-                name,
-                escaped,
-                line,
-            } => {
+            Node::Variable { name, line } => {
                 let value = self.lookup(name, *line)?;
                 let text = match value {
                     Value::Text(text) => text.clone(),
@@ -343,11 +334,7 @@ impl<'a> Renderer<'a> {
                         })
                     }
                 };
-                if *escaped {
-                    escape_into(&text, &mut self.out);
-                } else {
-                    self.out.push_str(&text);
-                }
+                self.out.push_str(&text);
             }
             Node::Section {
                 name,
@@ -433,21 +420,6 @@ fn unknown(name: &str, line: usize) -> Error {
     Error::UnknownVariable {
         name: name.to_string(),
         line,
-    }
-}
-
-/// Go's `template.HTMLEscape`.
-fn escape_into(text: &str, out: &mut String) {
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&#34;"),
-            '\'' => out.push_str("&#39;"),
-            '\0' => out.push('\u{FFFD}'),
-            other => out.push(other),
-        }
     }
 }
 

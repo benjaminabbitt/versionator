@@ -1,4 +1,4 @@
-use versionator_stamp::UtcDateTime;
+use versionator_stamp::{HashLengths, UtcDateTime};
 use versionator_version::Version;
 
 use super::*;
@@ -31,6 +31,7 @@ fn inputs<'a>(version: &'a Version, facts: Option<&'a Facts>) -> Inputs<'a> {
         metadata: None,
         facts,
         build: build_time(),
+        hash_lengths: HashLengths::default(),
         custom: &[],
     }
 }
@@ -181,11 +182,9 @@ fn test_a_dirty_tree_sets_dirty_and_the_dotted_datetime() {
     let c = variables(&inputs(&version, Some(&facts)));
     assert_eq!(get(&c, "uncommitted_changes"), "3");
     assert_eq!(get(&c, "dirty"), "dirty");
-    assert_eq!(get(&c, "date_time_dirty"), ".20261127143005");
     let clean = variables(&inputs(&version, Some(&self::facts())));
     assert_eq!(get(&clean, "uncommitted_changes"), "0");
     assert_eq!(get(&clean, "dirty"), "");
-    assert_eq!(get(&clean, "date_time_dirty"), "");
 }
 
 #[test]
@@ -210,7 +209,6 @@ fn test_the_commit_variables_are_a_dotted_group() {
     assert_eq!(get(&c, "commit.author"), "Ada");
     assert_eq!(get(&c, "commit.author_email"), "ada@example.com");
     assert_eq!(get(&c, "commit.date"), "2026-01-02T03:04:05Z");
-    assert_eq!(get(&c, "commit.date_compact"), "20260102030405");
     assert_eq!(get(&c, "commit.date_short"), "2026-01-02");
     assert_eq!(get(&c, "commit.year"), "2026");
     assert_eq!(get(&c, "commit.month"), "01");
@@ -222,8 +220,6 @@ fn test_the_build_variables_are_a_dotted_group() {
     let version = Version::parse("1.2.3").unwrap();
     let c = variables(&inputs(&version, None));
     assert_eq!(get(&c, "build.date_time_utc"), "2026-11-27T14:30:05Z");
-    assert_eq!(get(&c, "build.date_time_compact"), "20261127143005");
-    assert_eq!(get(&c, "build.date_time_iso_basic"), "20261127T143005");
     assert_eq!(get(&c, "build.date_utc"), "2026-11-27");
     assert_eq!(get(&c, "build.year"), "2026");
     assert_eq!(get(&c, "build.month"), "11");
@@ -269,7 +265,7 @@ fn test_every_old_pascal_case_name_is_a_deprecated_alias_of_a_current_one() {
         );
         assert!(new_text.deprecated.is_empty(), "{new}");
     }
-    assert_eq!(ALIASES.len(), 44);
+    assert_eq!(ALIASES.len(), 39);
 }
 
 #[test]
@@ -304,20 +300,15 @@ fn test_the_alias_table_names_every_variable_the_go_build_had() {
         "CommitUserEmail",
         "CommitDate",
         "CommitDateTime",
-        "CommitDateCompact",
-        "CommitDateTimeCompact",
         "CommitDateShort",
         "CommitYear",
         "CommitMonth",
         "CommitDay",
         "BuildDateTimeUTC",
-        "BuildDateTimeCompact",
-        "BuildDateTimeISOBasic",
         "BuildDateUTC",
         "BuildYear",
         "BuildMonth",
         "BuildDay",
-        "DateTimeDirty",
         "Revision",
     ];
     for name in go {
@@ -381,4 +372,40 @@ fn test_an_old_name_inside_a_section_is_an_alias_too() {
             new: "dirty".to_string()
         }]
     );
+}
+
+#[test]
+fn test_the_datetimes_are_rfc_3339_and_there_is_one_form() {
+    let version = Version::parse("1.2.3").unwrap();
+    let facts = facts();
+    let c = variables(&inputs(&version, Some(&facts)));
+    assert_eq!(get(&c, "build.date_time_utc"), "2026-11-27T14:30:05Z");
+    assert_eq!(get(&c, "commit.date"), "2026-01-02T03:04:05Z");
+    for gone in [
+        "date_time_dirty",
+        "commit.date_compact",
+        "build.date_time_compact",
+        "build.date_time_iso_basic",
+    ] {
+        let error = Template::parse(&format!("{{{{{gone}}}}}"))
+            .unwrap()
+            .render(&c)
+            .unwrap_err();
+        assert!(
+            matches!(error, crate::Error::UnknownVariable { .. }),
+            "{gone}"
+        );
+    }
+}
+
+#[test]
+fn test_the_hash_lengths_are_an_input() {
+    let version = Version::parse("1.2.3").unwrap();
+    let facts = facts();
+    let mut i = inputs(&version, Some(&facts));
+    i.hash_lengths = HashLengths::new(10, 20).unwrap();
+    let c = variables(&i);
+    assert_eq!(get(&c, "short_hash"), "abc1234def");
+    assert_eq!(get(&c, "medium_hash"), "abc1234def5678901234");
+    assert_eq!(get(&c, "hash"), "abc1234def5678901234567890123456789012ab");
 }

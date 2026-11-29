@@ -20,3 +20,10 @@ fn test_every_code_starts_with_the_crate_name() {
         );
     }
 }
+
+#[test]
+fn test_the_catalog_has_a_fix_for_each_warning_that_has_one() {
+    let (_, text) = EN_US;
+    assert!(text.contains("prefixed-version-fix"));
+    assert!(text.contains("not-ahead-of-tag-fix"));
+}

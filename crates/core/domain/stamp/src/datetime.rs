@@ -62,10 +62,11 @@ impl UtcDateTime {
         })
     }
 
-    /// `20261127T143000`: the stamp's datetime.
+    /// `20261127T143000Z`: the instant in ISO 8601 basic form, which a stamp's
+    /// identifier can hold (a `:` cannot be in one).
     pub fn compact(&self) -> String {
         format!(
-            "{}T{:02}{:02}{:02}",
+            "{}T{:02}{:02}{:02}Z",
             self.compact_date(),
             self.hour,
             self.minute,
@@ -73,18 +74,7 @@ impl UtcDateTime {
         )
     }
 
-    /// `20261127143000`.
-    pub fn digits(&self) -> String {
-        format!(
-            "{}{:02}{:02}{:02}",
-            self.compact_date(),
-            self.hour,
-            self.minute,
-            self.second
-        )
-    }
-
-    /// `2026-11-27T14:30:00Z`.
+    /// `2026-11-27T14:30:00Z`: RFC 3339, the form template variables use.
     pub fn iso(&self) -> String {
         format!(
             "{}T{:02}:{:02}:{:02}Z",
