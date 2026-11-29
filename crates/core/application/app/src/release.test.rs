@@ -366,3 +366,21 @@ fn test_the_update_files_the_tree_changed_are_committed_with_version() {
         ]
     );
 }
+
+#[test]
+fn test_a_refused_push_leaves_a_branch_that_was_there_before() {
+    let mut world = ready();
+    world.push_fails = true;
+    world
+        .branches
+        .borrow_mut()
+        .insert("release/v1.3.0".to_string(), "other".to_string());
+    let request = ReleaseRequest {
+        push: Some("origin".to_string()),
+        force: true,
+        ..ReleaseRequest::default()
+    };
+    assert!(release(&world, &request).is_err());
+    assert!(world.branches.borrow().contains_key("release/v1.3.0"));
+    assert!(!world.tags.borrow().contains_key("v1.3.0") || world.tags.borrow().is_empty());
+}

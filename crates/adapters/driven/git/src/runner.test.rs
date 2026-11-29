@@ -25,7 +25,7 @@ fn test_a_failing_command_is_the_error_with_its_stderr() {
         }) => {
             assert_eq!(command, "rev-parse --verify HEAD");
             assert_eq!(dir, fs.root().display().to_string());
-            assert!(!stderr.is_empty());
+            assert!(stderr.contains("fatal"), "{stderr}");
         }
         other => panic!("{other:?}"),
     }

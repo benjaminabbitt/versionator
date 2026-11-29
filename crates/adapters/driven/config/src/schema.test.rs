@@ -194,3 +194,21 @@ fn test_logging_is_dropped_and_said() {
         }]
     );
 }
+
+#[test]
+fn test_either_branch_key_alone_with_versioning_off_is_said() {
+    for text in [
+        "branchVersioning:\n  mainBranches: [main]\n",
+        "branchVersioning:\n  prereleaseTemplate: \"x\"\n",
+    ] {
+        let new = migrated(go(text));
+        assert_eq!(
+            new.notes,
+            [Note::KeyDropped {
+                key: "branchVersioning".to_string()
+            }],
+            "{text}"
+        );
+    }
+    assert_eq!(migrated(go("prefix: v\n")).notes, []);
+}
