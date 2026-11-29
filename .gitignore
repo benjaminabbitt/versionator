@@ -101,3 +101,6 @@ website/.astro/
 # rules above (`bin/`) must not hide it.
 !/crates/**/bin/
 !/crates/**/bin/**
+
+# cherenkov's resumable run store (its verdicts file, if one is kept, is not).
+/.cherenkov/store/

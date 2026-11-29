@@ -3,7 +3,7 @@
 # `just rust-<recipe>`. gates/ names this file wherever it calls `just`.
 #
 # The pre-commit gates and their machinery (fmt,
-# fmt-check, fmt-staged, test, test-staged, test-commit, mutants-staged,
+# fmt-check, fmt-staged, test, test-staged, test-commit, mutants-staged, mutants-paths,
 # lint-deps, secrets-scan-staged, `_run` and the extractors) are
 # gates/gates.just; the OS gates (lint-os, lint-clippy-sync, check-windows),
 # the fixture gate (lint-fixtures) and the architecture gate (lint-arch) are
@@ -12,7 +12,7 @@
 # hooks-install).
 #
 # Needs: just, git, bash, jq, flock, setsid, ps, pkill, cargo-nextest,
-# cargo-deny, cargo-mutants, gitleaks and lefthook.
+# cargo-deny, cherenkov (with gdb 14 or later), gitleaks and lefthook.
 
 TOP := `git rev-parse --show-toplevel`
 

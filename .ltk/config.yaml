@@ -33,11 +33,15 @@ rules:
     suggest: "just rust-lint-deps"
   - id: mutants-via-just
     match: { command: [cargo, mutants] }
-    message: "Mutation testing runs ONLY through the just recipes (the gate drives cargo-mutants, a raw run skips the tier thresholds and the scratch tree)."
+    message: "Mutation testing runs ONLY through the just recipes (the gate drives cherenkov over the staged tree and judges the tier thresholds; a raw run skips both)."
     suggest: "just rust-mutants-staged   # the staged diff"
+  - id: cherenkov-via-just
+    match: { command: [cherenkov, 'run|plan'] }
+    message: "Mutation testing runs ONLY through the just recipes (the gate drives cherenkov over the staged tree, with the diff, the thresholds and the unsupported mutants' log; a raw run skips them)."
+    suggest: "just rust-mutants-staged   # the staged diff; `just rust-mutants-paths <dir>` for whole directories"
   - id: mutants-binary-via-just
     match: { command: [cargo-mutants] }
-    message: "Mutation testing runs ONLY through the just recipes (the gate drives cargo-mutants, a raw run skips the tier thresholds and the scratch tree)."
+    message: "Mutation testing runs ONLY through the just recipes (the gate drives cherenkov over the staged tree and judges the tier thresholds; a raw run skips both)."
     suggest: "just rust-mutants-staged   # the staged diff"
   - id: build-via-just
     match: { command: [cargo, 'build|check'] }

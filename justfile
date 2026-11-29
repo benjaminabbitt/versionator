@@ -385,9 +385,13 @@ rust-parity-go:
 rust-parity-rs:
     just --justfile {{rust_justfile}} parity-rs
 
-# Mutation testing over the staged Rust diff
+# Mutation testing (cherenkov) over the staged Rust diff
 rust-mutants-staged:
     just --justfile {{rust_justfile}} mutants-staged
+
+# Mutation testing (cherenkov) over whole directories of the committed Rust tree
+rust-mutants-paths +paths:
+    just --justfile {{rust_justfile}} mutants-paths {{paths}}
 
 # Scan the staged diff for secrets
 rust-secrets-scan-staged:
