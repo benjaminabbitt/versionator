@@ -25,7 +25,7 @@ fn test_every_code_starts_with_the_crate_name() {
 }
 
 #[test]
-fn test_a_missing_version_file_and_a_declined_port_are_refusals_the_rest_failures() {
+fn test_what_the_user_can_correct_is_a_refusal_the_rest_failures() {
     assert_eq!(
         Error::NoVersionFile {
             dir: "/p".to_string()
@@ -46,11 +46,39 @@ fn test_a_missing_version_file_and_a_declined_port_are_refusals_the_rest_failure
             argument: "x".to_string()
         }
         .class(),
-        Class::Failed
+        Class::Declined
     );
-    assert_eq!(Error::EmitNeedsAFormat.class(), Class::Failed);
+    assert_eq!(Error::EmitNeedsAFormat.class(), Class::Declined);
     assert_eq!(
         Error::Emit(versionator_emit::Error::EmptyTag { line: 1 }).class(),
+        Class::Failed
+    );
+    for refused in [
+        versionator_emit::Error::UnsupportedFormat {
+            format: "x".to_string(),
+            supported: "y".to_string(),
+        },
+        versionator_emit::Error::UnknownProvider {
+            provider: "x".to_string(),
+            supported: "y".to_string(),
+        },
+    ] {
+        assert_eq!(Error::Emit(refused).class(), Class::Declined);
+    }
+    assert_eq!(
+        Error::BadVersionFile {
+            path: "/p".to_string(),
+            cause: versionator_version::Error::Empty
+        }
+        .class(),
+        Class::Failed
+    );
+    assert_eq!(
+        Error::Stamp(versionator_stamp::Error::InvalidHashLength {
+            short: 0,
+            medium: 1
+        })
+        .class(),
         Class::Failed
     );
 }

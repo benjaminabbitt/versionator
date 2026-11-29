@@ -67,6 +67,8 @@ impl<'a> App<'a> {
     }
 }
 
-#[cfg(test)]
-#[path = "fakes.test.rs"]
-mod fakes;
+/// Fixed values for every port, for the tests of this crate and of the
+/// command line over it.
+#[cfg(any(test, feature = "test-support"))]
+#[path = "fakes.rs"]
+pub mod fakes;

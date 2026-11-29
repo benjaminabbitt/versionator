@@ -1,0 +1,73 @@
+//! What each command answers, as the json document it is under `--format
+//! json`.
+
+use std::collections::BTreeMap;
+
+use serde::Serialize;
+use versionator_stamp::{Parts, Stamp};
+
+/// The stamped version and the facts it was made from.
+#[derive(Serialize)]
+pub struct VersionAnswer {
+    pub stamp: String,
+    pub parts: PartsAnswer,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rendered: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct PartsAnswer {
+    pub core: String,
+    pub prerelease: String,
+    pub on_tag: bool,
+    pub dirty: bool,
+    pub hash: String,
+    pub latest_tag: Option<String>,
+    pub commits_since: u64,
+}
+
+impl VersionAnswer {
+    pub fn of(stamp: &Stamp, rendered: Option<String>) -> VersionAnswer {
+        let Parts {
+            core,
+            prerelease,
+            on_tag,
+            dirty,
+            hash,
+            latest_tag,
+            commits_since,
+        } = stamp.parts.clone();
+        VersionAnswer {
+            stamp: stamp.text(),
+            parts: PartsAnswer {
+                core,
+                prerelease,
+                on_tag,
+                dirty,
+                hash,
+                latest_tag,
+                commits_since,
+            },
+            rendered,
+        }
+    }
+}
+
+/// Every template variable and its value, by name.
+#[derive(Serialize)]
+pub struct VarsAnswer {
+    pub variables: BTreeMap<String, String>,
+}
+
+/// A document the command made: what to print, or where it was written.
+#[derive(Serialize)]
+pub struct TextAnswer {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub provider: Option<&'static str>,
+    pub text: String,
+    pub written: Option<String>,
+}
+
+#[cfg(test)]
+#[path = "render.test.rs"]
+mod tests;

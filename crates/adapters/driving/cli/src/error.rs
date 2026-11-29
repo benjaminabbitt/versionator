@@ -18,6 +18,8 @@ pub const EN_US: Source = (
 pub enum CliError {
     /// The parser refused the command line; `message` is its wording.
     Usage { message: String },
+    /// The answer could not be written to the terminal or the pipe.
+    Output { cause: String },
 }
 
 impl fmt::Display for CliError {
@@ -32,12 +34,14 @@ impl Diagnostic for CliError {
     fn code(&self) -> &str {
         match self {
             CliError::Usage { .. } => code!("usage"),
+            CliError::Output { .. } => code!("output-failed"),
         }
     }
 
     fn args(&self) -> Vec<(&str, Arg)> {
         match self {
             CliError::Usage { message } => vec![("message", message.as_str().into())],
+            CliError::Output { cause } => vec![("cause", cause.as_str().into())],
         }
     }
 }
@@ -47,6 +51,7 @@ impl ExitClass for CliError {
     fn exit(&self) -> Exit {
         match self {
             CliError::Usage { .. } => Exit::usage(true),
+            CliError::Output { .. } => Exit::FAILED,
         }
     }
 }
@@ -54,9 +59,14 @@ impl ExitClass for CliError {
 /// One value of every error, for the catalog's check.
 #[cfg(test)]
 pub fn diagnostic_samples() -> Vec<Box<dyn Diagnostic>> {
-    vec![Box::new(CliError::Usage {
-        message: "unexpected argument".to_string(),
-    })]
+    vec![
+        Box::new(CliError::Usage {
+            message: "unexpected argument".to_string(),
+        }),
+        Box::new(CliError::Output {
+            cause: "broken pipe".to_string(),
+        }),
+    ]
 }
 
 #[cfg(test)]

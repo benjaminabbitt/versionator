@@ -9,10 +9,19 @@ publish.workspace = true
 
 [dependencies]
 versionator-app.workspace = true
+versionator-emit.workspace = true
+versionator-stamp.workspace = true
 cli-support.workspace = true
 clap.workspace = true
 coded-diagnostic.workspace = true
 presentation.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+versionator-ports.workspace = true
+serde_json.workspace = true
+versionator-version.workspace = true
+versionator-app = { workspace = true, features = ["test-support"] }
 
 [build-dependencies]
 coded-diagnostic = { workspace = true, features = ["build"] }

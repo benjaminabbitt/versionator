@@ -1621,13 +1621,29 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 name = "versionator"
 version = "0.1.0"
 dependencies = [
+ "cli-support",
+ "coded-diagnostic",
  "cucumber",
  "file-system",
  "futures",
  "os",
+ "presentation",
  "process-env",
  "regex",
+ "run-within",
+ "tidemark",
+ "tidemark-files",
+ "versionator-app",
+ "versionator-ci-env",
  "versionator-cli",
+ "versionator-commits",
+ "versionator-config",
+ "versionator-emit",
+ "versionator-git",
+ "versionator-ports",
+ "versionator-stamp",
+ "versionator-version",
+ "versionator-version-file",
 ]
 
 [[package]]
@@ -1660,7 +1676,13 @@ dependencies = [
  "cli-support",
  "coded-diagnostic",
  "presentation",
+ "serde",
+ "serde_json",
  "versionator-app",
+ "versionator-emit",
+ "versionator-ports",
+ "versionator-stamp",
+ "versionator-version",
 ]
 
 [[package]]

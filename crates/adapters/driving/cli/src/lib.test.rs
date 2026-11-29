@@ -1,33 +1,64 @@
 use std::ffi::OsString;
 
+use versionator_app::fakes::World;
+
 use super::*;
 
-const VERSION: &str = "9.9.9";
+pub(crate) const VERSION: &str = "9.9.9";
 
-struct Answer {
-    ended: Ended,
-    out: String,
-    err: String,
+pub(crate) struct Answer {
+    pub ended: Ended,
+    pub out: String,
+    pub err: String,
 }
 
 impl Answer {
-    fn status(&self) -> u8 {
+    pub fn status(&self) -> u8 {
         self.ended.statuses.code(self.ended.exit)
     }
 }
 
-fn versionator(words: &[&str], stdout_is_terminal: bool) -> Answer {
+/// The catalogs of every crate a call's diagnostics can come from.
+pub(crate) fn catalogs() -> Vec<Source> {
+    vec![
+        EN_US,
+        versionator_app::EN_US,
+        versionator_stamp::EN_US,
+        versionator_emit::EN_US,
+        versionator_version::EN_US,
+    ]
+}
+
+pub(crate) fn versionator_in(
+    world: &World,
+    cwd: &str,
+    words: &[&str],
+    stdout_is_terminal: bool,
+) -> Answer {
     let args: Vec<OsString> = std::iter::once("versionator")
         .chain(words.iter().copied())
         .map(OsString::from)
         .collect();
+    let app = world.app(cwd);
+    let sources = catalogs();
+    let context = Context {
+        version: VERSION,
+        args,
+        stdout_is_terminal,
+        app: &app,
+        catalogs: &sources,
+    };
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let ended = run(VERSION, args, stdout_is_terminal, &mut out, &mut err);
+    let ended = run(&context, &mut out, &mut err);
     Answer {
         ended,
         out: String::from_utf8(out).expect("stdout is UTF-8"),
         err: String::from_utf8(err).expect("stderr is UTF-8"),
     }
+}
+
+fn versionator(words: &[&str], stdout_is_terminal: bool) -> Answer {
+    versionator_in(&World::new(), "/repo", words, stdout_is_terminal)
 }
 
 #[test]

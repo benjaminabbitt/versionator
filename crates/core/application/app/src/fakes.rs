@@ -1,4 +1,4 @@
-//! Fake ports for the use cases' tests: one world holding what each port
+//! Fake ports for the use cases: one world holding what each port
 //! would give, and what was asked of it.
 
 use std::cell::RefCell;
@@ -55,6 +55,12 @@ pub fn snapshot(on_tag: bool, dirty: bool, commits_since: u64) -> Snapshot {
                 String::new()
             },
         },
+    }
+}
+
+impl Default for World {
+    fn default() -> World {
+        World::new()
     }
 }
 

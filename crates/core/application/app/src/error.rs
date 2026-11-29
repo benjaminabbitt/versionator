@@ -45,9 +45,17 @@ pub enum Error {
 impl Error {
     pub fn class(&self) -> Class {
         match self {
-            Error::NoVersionFile { .. } => Class::Declined,
-            Error::Port(PortError { declined: true, .. }) => Class::Declined,
-            _ => Class::Failed,
+            Error::NoVersionFile { .. }
+            | Error::InvalidSet { .. }
+            | Error::EmitNeedsAFormat
+            | Error::Emit(
+                versionator_emit::Error::UnsupportedFormat { .. }
+                | versionator_emit::Error::UnknownProvider { .. },
+            )
+            | Error::Port(PortError { declined: true, .. }) => Class::Declined,
+            Error::BadVersionFile { .. } | Error::Port(_) | Error::Stamp(_) | Error::Emit(_) => {
+                Class::Failed
+            }
         }
     }
 }

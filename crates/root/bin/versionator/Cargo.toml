@@ -15,11 +15,27 @@ path = "src/main.rs"
 
 [dependencies]
 versionator-cli.workspace = true
-
-[dev-dependencies]
+versionator-app.workspace = true
+versionator-ports.workspace = true
+versionator-version.workspace = true
+versionator-commits.workspace = true
+versionator-stamp.workspace = true
+versionator-emit.workspace = true
+versionator-git.workspace = true
+versionator-version-file.workspace = true
+versionator-config.workspace = true
+versionator-ci-env.workspace = true
+cli-support.workspace = true
+coded-diagnostic.workspace = true
+presentation.workspace = true
 process-env.workspace = true
 file-system.workspace = true
 os.workspace = true
+run-within.workspace = true
+tidemark.workspace = true
+tidemark-files.workspace = true
+
+[dev-dependencies]
 regex.workspace = true
 cucumber.workspace = true
 futures.workspace = true

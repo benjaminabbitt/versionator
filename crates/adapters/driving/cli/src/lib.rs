@@ -3,19 +3,24 @@
 
 mod command;
 mod error;
+mod handle;
+mod render;
 
 use std::ffi::OsString;
 use std::io::Write;
 
-use clap::Command;
+use clap::{ArgMatches, Command};
 use cli_support::{exit_statuses, say_failure, usage_exit, Exit, ExitClass, ExitStatuses};
-use presentation::{Catalog, Format};
+use presentation::{Catalog, Format, Source};
+use versionator_app::App;
+
+use crate::handle::Run;
 
 pub use command::{command, FORMAT};
 pub use error::{CliError, EN_US};
 
 /// The name failures are said under.
-const PROGRAM: &str = "versionator";
+pub(crate) const PROGRAM: &str = "versionator";
 
 /// How a call ended: its exit, and the statuses the line asked for, which the
 /// composition root turns it into.
@@ -25,26 +30,93 @@ pub struct Ended {
     pub exit: Exit,
 }
 
-/// Run one command line, `args` with the program name first, answering on
-/// `out` and saying failures on `err`. Without `--format` the answer is json
-/// off a terminal and text on one.
-pub fn run(
-    version: &'static str,
-    args: Vec<OsString>,
-    stdout_is_terminal: bool,
+/// What a call is made with: the program's arguments and terminal, the
+/// application it drives, and the catalogs its diagnostics are said from.
+pub struct Context<'a> {
+    pub version: &'static str,
+    /// The program's name first, then its arguments.
+    pub args: Vec<OsString>,
+    pub stdout_is_terminal: bool,
+    pub app: &'a App<'a>,
+    /// Every crate's catalog: this one's, the application's, the adapters'.
+    pub catalogs: &'a [Source],
+}
+
+/// Run one command line, answering on `out` and saying failures on `err`.
+/// Without `--format` the answer is json off a terminal and text on one.
+pub fn run(context: &Context<'_>, out: &mut dyn Write, err: &mut dyn Write) -> Ended {
+    let args = &context.args;
+    let catalog = Catalog::en_us(context.catalogs).expect("the crates' catalogs parse");
+    match command(context.version).try_get_matches_from(args) {
+        Ok(matches) => {
+            let format = Format::choose(false, asked_format(args), context.stdout_is_terminal);
+            Ended {
+                statuses: exit_statuses(&matches),
+                exit: dispatch(context, &matches, format, &catalog, out, err),
+            }
+        }
+        Err(error) => {
+            let format = Format::choose(false, asked_format(args), context.stdout_is_terminal);
+            Ended {
+                statuses: ExitStatuses::new(asks_detailed(args)),
+                exit: say_parse_error(&error, format, &catalog, out, err),
+            }
+        }
+    }
+}
+
+fn dispatch(
+    context: &Context<'_>,
+    matches: &ArgMatches,
+    format: Format,
+    catalog: &Catalog,
     out: &mut dyn Write,
     err: &mut dyn Write,
-) -> Ended {
-    match command(version).try_get_matches_from(&args) {
-        Ok(matches) => Ended {
-            statuses: exit_statuses(&matches),
-            exit: say_help(command(version), out),
+) -> Exit {
+    fn with<'a, 'app>(
+        context: &'a Context<'app>,
+        leaf: &'a ArgMatches,
+        format: Format,
+        catalog: &'a Catalog,
+    ) -> Run<'a, 'app> {
+        Run {
+            app: context.app,
+            matches: leaf,
+            format,
+            catalog,
+        }
+    }
+    let run_with = |leaf| with(context, leaf, format, catalog);
+    let outcome = match matches.subcommand() {
+        Some(("output", output)) => match output.subcommand() {
+            Some(("version", leaf)) => run_with(leaf).version(out, err),
+            Some(("ci", leaf)) => run_with(leaf).ci(out, err),
+            Some(("emit", leaf)) => match leaf.subcommand() {
+                Some(("dump", dump)) => run_with(dump).dump(out),
+                _ => run_with(leaf).emit(out, err),
+            },
+            _ => return say_help(command(context.version), out),
         },
-        Err(error) => {
-            let format = Format::choose(false, asked_format(&args), stdout_is_terminal);
-            Ended {
-                statuses: ExitStatuses::new(asks_detailed(&args)),
-                exit: say_parse_error(&error, format, out, err),
+        Some(("config", config)) => match config.subcommand() {
+            Some(("vars", leaf)) => run_with(leaf).vars(out, err),
+            _ => return say_help(command(context.version), out),
+        },
+        _ => return say_help(command(context.version), out),
+    };
+    match outcome {
+        Ok(()) => Exit::OK,
+        Err(failure) => {
+            let said = say_failure(
+                PROGRAM,
+                format,
+                catalog,
+                &*failure.cause,
+                &failure.refusals,
+                err,
+            );
+            match said {
+                Ok(()) => failure.exit,
+                Err(_) => Exit::FAILED,
             }
         }
     }
@@ -88,6 +160,7 @@ fn asked_format(args: &[OsString]) -> Option<Format> {
 fn say_parse_error(
     error: &clap::Error,
     format: Format,
+    catalog: &Catalog,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> Exit {
@@ -100,7 +173,7 @@ fn say_parse_error(
     let usage = CliError::Usage {
         message: error.render().to_string().trim_end().to_string(),
     };
-    fail(format, &usage, err)
+    fail(format, catalog, &usage, err)
 }
 
 /// A bare `versionator`: the help `--help` gives, as an answer.
@@ -111,9 +184,8 @@ fn say_help(mut command: Command, out: &mut dyn Write) -> Exit {
     }
 }
 
-fn fail(format: Format, error: &CliError, err: &mut dyn Write) -> Exit {
-    let catalog = Catalog::en_us(&[EN_US]).expect("the crate's own catalog parses");
-    match say_failure(PROGRAM, format, &catalog, error, &[], err) {
+fn fail(format: Format, catalog: &Catalog, error: &CliError, err: &mut dyn Write) -> Exit {
+    match say_failure(PROGRAM, format, catalog, error, &[], err) {
         Ok(()) => error.exit(),
         Err(_) => Exit::FAILED,
     }
@@ -122,3 +194,7 @@ fn fail(format: Format, error: &CliError, err: &mut dyn Write) -> Exit {
 #[cfg(test)]
 #[path = "lib.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "commands.test.rs"]
+mod commands_tests;

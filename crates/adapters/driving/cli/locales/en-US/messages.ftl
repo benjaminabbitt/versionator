@@ -3,3 +3,4 @@
 # variables are its args.
 
 usage = { $message }
+output-failed = could not write the answer: { $cause }
