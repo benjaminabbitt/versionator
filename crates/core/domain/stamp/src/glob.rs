@@ -17,9 +17,9 @@ pub(crate) fn matches(pattern: &str, text: &str) -> bool {
                 t += 1;
             }
             _ => match backtrack {
+                // The star takes one more character; it records itself again.
                 Some((star, matched)) => {
-                    backtrack = Some((star, matched + 1));
-                    p = star + 1;
+                    p = star;
                     t = matched + 1;
                 }
                 None => return false,

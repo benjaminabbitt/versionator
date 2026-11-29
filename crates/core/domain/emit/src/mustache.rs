@@ -141,12 +141,10 @@ fn tokenize(source: &str) -> Result<(Vec<Token>, Vec<bool>), Error> {
     while let Some(found) = source[at..].find(&open) {
         let start = at + found;
         let line = line_of(source, start);
-        if start > text_start {
-            tokens.push(Token::Text {
-                start: text_start,
-                end: start,
-            });
-        }
+        tokens.push(Token::Text {
+            start: text_start,
+            end: start,
+        });
         let after_open = start + open.len();
         let triple = open == "{{" && source[after_open..].starts_with('{');
         let (content, end) = if triple {
@@ -189,12 +187,10 @@ fn tokenize(source: &str) -> Result<(Vec<Token>, Vec<bool>), Error> {
         at = end;
         text_start = end;
     }
-    if text_start < source.len() {
-        tokens.push(Token::Text {
-            start: text_start,
-            end: source.len(),
-        });
-    }
+    tokens.push(Token::Text {
+        start: text_start,
+        end: source.len(),
+    });
     Ok((tokens, removed))
 }
 

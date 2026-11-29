@@ -114,19 +114,16 @@ impl Rule {
     /// Every placeholder names something a stamp has. `index` is this rule's
     /// place in its template, for the error.
     pub fn validate(&self, index: usize) -> Result<(), Error> {
-        let mut rest = self.value.as_str();
-        while let Some(open) = rest.find('{') {
-            let Some(close) = rest[open..].find('}') else {
+        for segment in self.value.split('{').skip(1) {
+            let Some((name, _)) = segment.split_once('}') else {
                 return Err(Error::UnterminatedPlaceholder { rule: index });
             };
-            let name = &rest[open + 1..open + close];
             if !PLACEHOLDERS.contains(&name) {
                 return Err(Error::UnknownPlaceholder {
                     rule: index,
                     name: name.to_string(),
                 });
             }
-            rest = &rest[open + close + 1..];
         }
         Ok(())
     }
