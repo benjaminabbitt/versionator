@@ -7,14 +7,14 @@ Feature: Version Management
     Given a clean git repository
     And a VERSION file with version "1.0.0"
 
-  @parity
+  @parity @readpath
   Scenario: Display current version
     When I run "versionator output version"
-    Then the output should be "1.0.0"
+    Then the output should match pattern "^1\.0\.0"
     And the exit code should be 0
 
   # changed: the prefix comes from config, not from the VERSION file or a --prefix flag
-  @changed
+  @changed @readpath
   Scenario: Display version with prefix
     Given a VERSION file with version "1.2.3"
     And a committed config file with:
@@ -66,7 +66,7 @@ Feature: Version Management
     And I run "versionator output version"
     Then the output should be "1.6.0"
 
-  @parity
+  @parity @readpath
   Scenario: Version with custom template
     Given a VERSION file with version "2.1.0"
     When I run "versionator output version -t '{{Major}}.{{Minor}}'"

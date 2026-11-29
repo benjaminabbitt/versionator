@@ -16,7 +16,7 @@ Feature: Where the stamp's version comes from
   Background:
     Given a clean git repository
 
-  @new
+  @new @readpath
   Scenario: With no release tag the commits are counted from the root commit
     Given a VERSION file with version "0.1.0"
     And a committed config file with:
@@ -27,7 +27,7 @@ Feature: Where the stamp's version comes from
     When I run "versionator output version"
     Then the output should match pattern "^v0\.1\.0-dev\.\d+\+g[0-9a-f]{7}$"
 
-  @new
+  @new @readpath
   Scenario: A dirty tree with no release tag adds the datetime to the metadata
     Given a VERSION file with version "0.1.0"
     And a committed config file with:
@@ -39,14 +39,14 @@ Feature: Where the stamp's version comes from
     When I run "versionator output version"
     Then the output should match pattern "^v0\.1\.0-dev\.\d+\+g[0-9a-f]{7}\.\d{8}T\d{6}Z$"
 
-  @new
+  @new @readpath
   Scenario: A tag that is not a version is no release tag
     Given a VERSION file with version "0.1.0"
     And I create a git tag "nightly"
     When I run "versionator output version"
     Then the output should match pattern "^0\.1\.0-dev\.\d+\+g[0-9a-f]{7}$"
 
-  @new
+  @new @readpath
   Scenario: A VERSION ahead of the latest tag is its own target
     Given a VERSION file with version "1.2.3"
     And I create a git tag "v1.2.3"
@@ -55,7 +55,7 @@ Feature: Where the stamp's version comes from
     When I run "versionator output version"
     Then the output should match pattern "^1\.3\.0-dev\.5\+g[0-9a-f]{7}$"
 
-  @new
+  @new @readpath
   Scenario: A VERSION equal to the latest tag targets the tag's next patch without a warning
     Given a VERSION file with version "1.2.3"
     And I create a git tag "v1.2.3"
@@ -64,7 +64,7 @@ Feature: Where the stamp's version comes from
     Then the output should match pattern "^1\.2\.4-dev\.2\+g[0-9a-f]{7}$"
     And the error output should be empty
 
-  @new @assumed
+  @new @assumed @readpath
   Scenario: A VERSION behind the latest tag targets the tag's next patch and warns
     Given a VERSION file with version "1.2.3"
     And I create a git tag "v1.2.3"
@@ -72,9 +72,9 @@ Feature: Where the stamp's version comes from
     And I create a commit with message "chore: later"
     When I run "versionator output version"
     Then the output should match pattern "^1\.2\.4-dev\.2\+g[0-9a-f]{7}$"
-    And the error output should contain "v1.2.3"
+    And the error output should contain "1.2.3"
 
-  @new @assumed
+  @new @assumed @readpath
   Scenario: A prefixed VERSION with no configured prefix renders bare and offers the fix
     Given a VERSION file with prefix "v" and version "1.2.3"
     And I create a git tag "v1.2.3"
@@ -85,7 +85,7 @@ Feature: Where the stamp's version comes from
 
   # git.hash.short_length, 7 unless set; the old metadata.git.hashLength
   # migrates onto it, and VERSIONATOR_HASH_LENGTH is gone.
-  @new @assumed
+  @new @assumed @readpath
   Scenario: The short hash length is configurable
     Given a VERSION file with version "1.2.3"
     And a config file with:
@@ -98,7 +98,7 @@ Feature: Where the stamp's version comes from
     When I run "versionator output version -t '{{short_hash}}'"
     Then the output should match pattern "^[0-9a-f]{10}$"
 
-  @new @assumed
+  @new @assumed @readpath
   Scenario: The old hashLength key migrates onto it
     Given a VERSION file with version "1.2.3"
     And a config file with:

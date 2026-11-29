@@ -18,18 +18,18 @@ Feature: A declared pre-release comes first
       """
     And I create a git tag "v1.3.0-rc.1"
 
-  @new
+  @new @readpath
   Scenario: On the tag the stamp is the declared version
     When I run "versionator output version"
     Then the output should be "v1.3.0-rc.1"
 
-  @new
+  @new @readpath
   Scenario: Commits past the tag put dev.<count> after the pre-release and the commit in the metadata
     Given I create 3 commits with message prefix "chore:"
     When I run "versionator output version"
     Then the output should match pattern "^v1\.3\.0-rc\.1\.dev\.3\+g[0-9a-f]{7}$"
 
-  @new
+  @new @readpath
   Scenario: A dirty tree adds the datetime to the metadata
     Given I create 3 commits with message prefix "chore:"
     And a file "scratch.txt" with content "untracked"

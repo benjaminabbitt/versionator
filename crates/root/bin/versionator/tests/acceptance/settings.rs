@@ -7,16 +7,17 @@ use process_env::EnvSnapshot;
 
 /// The binary under test (default: the one cargo built for this package).
 pub const BINARY: &str = "VERSIONATOR_TEST_BINARY";
-/// A tag expression choosing the scenarios to run (default: `@smoke`, the
-/// scenarios the Rust binary already passes, so the workspace gate is green
-/// while the rewrite is filled in).
+/// A tag expression choosing the scenarios to run (default: the scenarios the
+/// Rust binary must pass, `@smoke` and the read path's `@readpath`, run with
+/// `--format text`: they are written for the plain answer).
 pub const TAGS: &str = "VERSIONATOR_TEST_TAGS";
 /// What the chosen scenarios must do: `pass` (default), `fail` (each fails in
 /// an assertion, never in its setup) or `report` (counted, never fatal).
 pub const EXPECT: &str = "VERSIONATOR_TEST_EXPECT";
 /// `json` or `text`: put `--format <it>` before the arguments of every
 /// `versionator` call, so scenarios written once also run against a binary
-/// that answers json off a terminal.
+/// that answers json off a terminal. `text` when the default scenarios run;
+/// none otherwise, as the Go binary has no such flag.
 pub const FORMAT: &str = "VERSIONATOR_TEST_FORMAT";
 
 /// A file (an absolute path) to write each scenario's end to, one line each:
@@ -24,7 +25,7 @@ pub const FORMAT: &str = "VERSIONATOR_TEST_FORMAT";
 /// tab, why. The recipes tally it.
 pub const REPORT: &str = "VERSIONATOR_TEST_REPORT";
 
-const DEFAULT_TAGS: &str = "@smoke";
+const DEFAULT_TAGS: &str = "@smoke or @readpath";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Expect {
@@ -49,6 +50,7 @@ pub fn settings() -> &'static Settings {
 }
 
 fn read(env: &EnvSnapshot) -> Settings {
+    let default_scenarios = env.utf8(TAGS).is_none();
     Settings {
         binary: env.non_empty(BINARY).map_or_else(
             || PathBuf::from(env!("CARGO_BIN_EXE_versionator-rs")),
@@ -56,7 +58,10 @@ fn read(env: &EnvSnapshot) -> Settings {
         ),
         tags: env.utf8(TAGS).unwrap_or(DEFAULT_TAGS).to_string(),
         expect: expect_of(env.utf8(EXPECT)),
-        format: env.utf8(FORMAT).map(str::to_string),
+        format: env
+            .utf8(FORMAT)
+            .map(str::to_string)
+            .or_else(|| default_scenarios.then(|| "text".to_string())),
         report: env.non_empty(REPORT).map(PathBuf::from),
     }
 }

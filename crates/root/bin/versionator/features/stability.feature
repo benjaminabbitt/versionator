@@ -31,8 +31,10 @@ Feature: Stability Settings
     And the VERSION should have prerelease ""
 
   # changed: emit uses the VERSION file's pre-release; no configuration
-  @changed
+  @changed @readpath
   Scenario: Emit uses VERSION file when stable is true
     Given a VERSION file with prefix "", version "1.0.0" and prerelease "rc.1"
+    And I commit the VERSION changes
+    And I create a git tag "v1.0.0-rc.1"
     When I run "versionator output emit --template '{{MajorMinorPatch}}{{PreReleaseWithDash}}'"
     Then the output should contain "1.0.0-rc.1"

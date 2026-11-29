@@ -40,9 +40,15 @@ Feature: The five known Go bugs, fixed
 
   # Go: output version leaves the pre-release and metadata out of a template
   # that output emit renders in full (1.2.3 against 1.2.3-rc.1+b.5).
-  @bugfix
+  @bugfix @readpath
   Scenario: output version and output emit render a template alike
     Given a file "VERSION" with content "v1.2.3-rc.1+b.5"
+    And a committed config file with:
+      """
+      schema_version: 1
+      stamp:
+        metadata: []
+      """
     When I run "versionator output emit -t '{{MajorMinorPatch}}{{PreReleaseWithDash}}{{MetadataWithPlus}}'"
     And I note the output
     And I run "versionator output version -t '{{MajorMinorPatch}}{{PreReleaseWithDash}}{{MetadataWithPlus}}'"

@@ -45,7 +45,7 @@ Feature: Custom Variables and Configuration
     And I run "versionator output version -t '{{MajorMinorPatch}}-{{Env}}' --set Env=prod"
     Then the output should be "1.0.0-prod"
 
-  @parity
+  @parity @readpath
   Scenario: Multiple --set flags
     When I run "versionator output version -t '{{Var1}}-{{Var2}}' --set Var1=hello --set Var2=world"
     Then the output should be "hello-world"
@@ -66,7 +66,7 @@ Feature: Custom Variables and Configuration
 
   # Vars command
   # changed: the variables are snake_case (the old names are aliases)
-  @changed @assumed
+  @changed @assumed @readpath
   Scenario: Show template variables
     When I run "versionator config vars"
     Then the exit code should be 0
@@ -75,14 +75,14 @@ Feature: Custom Variables and Configuration
     And the output should contain "patch"
 
   # changed: the variables are snake_case (the old names are aliases)
-  @changed @assumed
+  @changed @assumed @readpath
   Scenario: Vars shows VCS info
     When I run "versionator config vars"
     Then the output should contain "short_hash"
     And the output should contain "branch_name"
 
   # changed: the variables are snake_case (the old names are aliases)
-  @changed @assumed
+  @changed @assumed @readpath
   Scenario: Vars shows build timestamps
     When I run "versionator config vars"
     Then the output should contain "build.date_time_utc"

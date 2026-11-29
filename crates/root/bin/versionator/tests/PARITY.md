@@ -11,27 +11,28 @@ the old behaviour.
 
 | What | How |
 |---|---|
-| The workspace gate | `just rust-test` runs the `@smoke` scenarios against `versionator-rs`; the checklist is not part of it, so the gate stays green while the crates are empty. |
+| The workspace gate | `just rust-test` runs the `@smoke` and `@readpath` scenarios against `versionator-rs` with `--format text`: the read path (`output version`, `output ci`, `output emit`, `config vars`) must pass, the rest of the checklist is not part of it, so the gate stays green while the other commands are filled in. |
 | The harness against the Go build | `just rust-parity-go` builds `bin/versionator` with the root justfile, requires every `@parity` scenario to pass and every `@bugfix` scenario to fail in an assertion. |
 | How far the rewrite is | `just rust-parity-rs` runs every scenario against `versionator-rs`, counts them (`target/parity/rs.tsv`) and never fails. |
 
 The harness reads its settings from the environment (`tests/acceptance/settings.rs`):
 `VERSIONATOR_TEST_BINARY` (the binary; default: the cargo-built `versionator-rs`),
-`VERSIONATOR_TEST_TAGS` (a tag expression; default `@smoke`),
+`VERSIONATOR_TEST_TAGS` (a tag expression; default `@smoke or @readpath`),
 `VERSIONATOR_TEST_EXPECT` (`pass`, `fail` or `report`),
 `VERSIONATOR_TEST_FORMAT` (`text` or `json`: put `--format <it>` before every
 `versionator` call, so scenarios written once also run against a binary that
-answers json off a terminal) and `VERSIONATOR_TEST_REPORT` (a file for each
+answers json off a terminal; `text` when the tags are the default, none otherwise, as the Go build has no such flag) and `VERSIONATOR_TEST_REPORT` (a file for each
 scenario's end).
 
 ## Tags
 
 | Tag | Meaning | Scenarios |
 |---|---|---|
-| `@parity` | Same behaviour as the Go build; passes against it. | 133 |
+| `@parity` | Same behaviour as the Go build; passes against it. | 132 |
 | `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 72 (53 rewritten from Go, 19 written new) |
-| `@bugfix` | One of the five known Go bugs; expected to fail against the Go build. | 10 |
-| `@new` | Behaviour the Go build does not have. | 30 |
+| `@bugfix` | A known Go bug (five, and a read that creates the VERSION file); expected to fail against the Go build. | 11 |
+| `@new` | Behaviour the Go build does not have. | 34 |
+| `@readpath` | Runs only `output version`, `output ci`, `output emit` and `config vars`, with the other tags; part of the workspace gate. | 92 |
 | `@smoke` | The harness's own check that it is wired to a binary. | 1 |
 | `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 35 |
 | `@slow` | Slow in the Go suite; kept. | 1 |
@@ -255,7 +256,7 @@ VERSION and a fix.
 | version_discovery.feature | Parent VERSION unchanged when subproject has its own | @parity | ported | |
 | version_discovery.feature | Increment version in nested project | @parity | ported | |
 | version_discovery.feature | Parent version unaffected by nested increment | @parity | ported | |
-| version_discovery.feature | Create VERSION in current directory when not found | @parity | ported | first step And is Given (not every Gherkin parser takes And first) |
+| version_discovery.feature | Create VERSION in current directory when not found | @bugfix | rewritten as: Reading the version never creates a VERSION file | exit 48, no file |
 | version_discovery.feature | Multiple levels of nested projects | @parity | ported | |
 | version_discovery.feature | Walk up finds closest VERSION in middle level | @parity | ported | |
 | version_emission.feature | Emit Python format | @parity | ported | |
@@ -336,6 +337,10 @@ VERSION and a fix.
 | new_behaviour.feature | An annotated version tag at HEAD counts as the tag | @new |
 | new_behaviour.feature | A template can tell a release from a build | @new @assumed |
 | new_behaviour.feature | bump on a tagged HEAD has nothing to bump | @new |
+| new_behaviour.feature | A shallow clone off a tag is declined with the fix | @new |
+| new_behaviour.feature | A shallow clone on its tag still stamps as the tag | @new |
+| new_behaviour.feature | A detached HEAD takes its branch from the CI variables | @new |
+| new_behaviour.feature | A detached HEAD with no CI branch matches no branch rule | @new |
 | declared_prerelease.feature | On the tag the stamp is the declared version | @new |
 | declared_prerelease.feature | Commits past the tag put dev.<count> after the pre-release and the commit in the metadata | @new |
 | declared_prerelease.feature | A dirty tree adds the datetime to the metadata | @new |

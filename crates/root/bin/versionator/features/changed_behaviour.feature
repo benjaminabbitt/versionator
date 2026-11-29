@@ -29,19 +29,19 @@ Feature: The Rust CLI's conventions
     And the HEAD commit should be unchanged
 
   # Go: a plain answer on any stdout.
-  @changed @assumed
+  @changed @assumed @readpath
   Scenario: Output is json when stdout is not a terminal
     Given the binary chooses its own format
     When I run "versionator output version"
     Then the exit code should be 0
-    And the output should match pattern "(?s)^\{.*\"version\".*1\.0\.0.*\}$"
+    And the output should match pattern "(?s)^\{.*\"stamp\".*1\.0\.0.*\}$"
 
-  @changed @assumed
+  @changed @assumed @readpath
   Scenario: --format text asks for the plain answer
     When I run "versionator --format text output version"
     Then the output should be "1.0.0"
 
-  @changed @assumed
+  @changed @assumed @readpath
   Scenario: --format json asks for json
     When I run "versionator --format json output version"
     Then the output should match pattern "(?s)^\{.*1\.0\.0.*\}$"
@@ -52,7 +52,7 @@ Feature: The Rust CLI's conventions
     When I run "versionator unknown"
     Then the exit code should be 48
 
-  @changed
+  @changed @readpath
   Scenario: An unknown --format value is refused with 48
     When I run "versionator --format yaml output version"
     Then the exit code should be 48
@@ -71,7 +71,7 @@ Feature: The Rust CLI's conventions
     Then the exit code should be 48
 
   # Go: no such flag.
-  @changed @assumed
+  @changed @assumed @readpath
   Scenario: --detailed-exitcode makes a success 16
     When I run "versionator --detailed-exitcode output version"
     Then the exit code should be 16
@@ -83,21 +83,21 @@ Feature: The Rust CLI's conventions
     Then the exit code should be 48
 
   # Go: --prerelease[=template] renders a pre-release into one call.
-  @changed
+  @changed @readpath
   Scenario: The per-call --prerelease option is gone
     When I run "versionator output version --prerelease alpha"
     Then the exit code should be 48
 
-  @changed
+  @changed @readpath
   Scenario: The per-call --metadata option is gone
     When I run "versionator output version --metadata build.1"
     Then the exit code should be 48
 
   # The old keys migrate on read: the file is read, never refused, never
   # rewritten.
-  @new
+  @new @readpath
   Scenario: A configuration with the old stable and template keys is read
-    Given a config file with:
+    Given a committed config file with:
       """
       prerelease:
         template: "dev"
@@ -110,17 +110,17 @@ Feature: The Rust CLI's conventions
       """
     When I run "versionator output version"
     Then the exit code should be 0
-    And the output should be "1.0.0"
+    And the output should match pattern "^1\.0\.1-dev\.1\+g[0-9a-f]{12}$"
 
 
   # Go: a name the template does not have renders as nothing.
-  @changed @assumed
+  @changed @assumed @readpath
   Scenario: A template variable that does not exist is an error
     When I run "versionator output version -t '{{no_such_variable}}'"
     Then the exit code should be between 32 and 47
 
   # The Go names still render.
-  @changed @assumed
+  @changed @assumed @readpath
   Scenario: An old variable name renders and is reported as deprecated
     When I run "versionator output version -t '{{MajorMinorPatch}}'"
     Then the exit code should be 0

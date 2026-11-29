@@ -317,6 +317,22 @@ step!(
 );
 
 step!(
+    r#"^the history is cut to the last commit$"#,
+    fn the_history_is_cut(world: &mut VersionatorWorld) {
+        let head = world.git(&["rev-parse", "HEAD"])?;
+        world.write(".git/shallow", &format!("{}\n", head.trim()))
+    }
+);
+
+step!(
+    r#"^HEAD is detached$"#,
+    fn head_is_detached(world: &mut VersionatorWorld) {
+        world.git(&["checkout", "--quiet", "--detach"])?;
+        Ok(())
+    }
+);
+
+step!(
     r#"^I create an annotated git tag "([^"]*)"$"#,
     fn i_create_an_annotated_git_tag(world: &mut VersionatorWorld, tag: String) {
         world.git(&["tag", "-a", &tag, "-m", &tag])?;
@@ -623,6 +639,14 @@ step!(
     fn the_file_should_exist(world: &mut VersionatorWorld, path: String) {
         let holds = world.exists(&path);
         world.expect(holds, || format!("file {path:?} does not exist"))
+    }
+);
+
+step!(
+    r#"^the file "([^"]*)" should not exist$"#,
+    fn the_file_should_not_exist(world: &mut VersionatorWorld, path: String) {
+        let holds = !world.exists(&path);
+        world.expect(holds, || format!("file {path:?} exists"))
     }
 );
 

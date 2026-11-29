@@ -3,11 +3,11 @@ use process_env::EnvSnapshot;
 use super::*;
 
 #[test]
-fn test_defaults_run_the_smoke_scenarios_against_the_cargo_binary() {
+fn test_defaults_run_the_smoke_and_read_path_scenarios_in_text_against_the_cargo_binary() {
     let settings = read(&EnvSnapshot::of(Vec::<(String, String)>::new()));
-    assert_eq!(settings.tags, "@smoke");
+    assert_eq!(settings.tags, "@smoke or @readpath");
     assert_eq!(settings.expect, Expect::Pass);
-    assert_eq!(settings.format, None);
+    assert_eq!(settings.format.as_deref(), Some("text"));
     assert!(
         settings.binary.ends_with("versionator-rs")
             || settings.binary.ends_with("versionator-rs.exe")
@@ -27,6 +27,14 @@ fn test_environment_names_the_binary_tags_expectation_and_format() {
     assert_eq!(settings.tags, "@parity and not @slow");
     assert_eq!(settings.expect, Expect::Fail);
     assert_eq!(settings.format.as_deref(), Some("text"));
+}
+
+#[test]
+fn test_chosen_tags_inject_no_format_unless_one_is_named() {
+    let chosen = read(&EnvSnapshot::of([(TAGS, "@parity")]));
+    assert_eq!(chosen.format, None);
+    let named = read(&EnvSnapshot::of([(TAGS, "@parity"), (FORMAT, "json")]));
+    assert_eq!(named.format.as_deref(), Some("json"));
 }
 
 #[test]

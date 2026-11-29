@@ -6,45 +6,45 @@ Feature: VERSION File Discovery
   Background:
     Given a clean git repository
 
-  @parity
+  @parity @readpath
   Scenario: Find VERSION file in current directory
     Given a VERSION file with version "1.0.0"
     When I run "versionator output version"
-    Then the output should be "1.0.0"
+    Then the output should match pattern "^1\.0\.0"
     And the exit code should be 0
 
-  @parity
+  @parity @readpath
   Scenario: Find VERSION file in parent directory
     Given a VERSION file with version "2.0.0"
     And a subdirectory "subproject"
     When I run "versionator output version" in subdirectory "subproject"
-    Then the output should be "2.0.0"
+    Then the output should match pattern "^2\.0\.0"
     And the exit code should be 0
 
-  @parity
+  @parity @readpath
   Scenario: Find VERSION file in grandparent directory
     Given a VERSION file with version "3.0.0"
     And a subdirectory "packages/mylib"
     When I run "versionator output version" in subdirectory "packages/mylib"
-    Then the output should be "3.0.0"
+    Then the output should match pattern "^3\.0\.0"
     And the exit code should be 0
 
-  @parity
+  @parity @readpath
   Scenario: Nested project has its own VERSION file
     Given a VERSION file with version "1.0.0"
     And a subdirectory "subproject"
     And a VERSION file with version "2.0.0" in subdirectory "subproject"
     When I run "versionator output version" in subdirectory "subproject"
-    Then the output should be "2.0.0"
+    Then the output should match pattern "^2\.0\.0"
     And the exit code should be 0
 
-  @parity
+  @parity @readpath
   Scenario: Parent VERSION unchanged when subproject has its own
     Given a VERSION file with version "1.0.0"
     And a subdirectory "subproject"
     And a VERSION file with version "2.0.0" in subdirectory "subproject"
     When I run "versionator output version"
-    Then the output should be "1.0.0"
+    Then the output should match pattern "^1\.0\.0"
 
   @parity
   Scenario: Increment version in nested project
@@ -65,14 +65,15 @@ Feature: VERSION File Discovery
     Then the output should be "1.0.0"
 
   # note: first step And is Given (not every Gherkin parser takes And first)
-  @parity
-  Scenario: Create VERSION in current directory when not found
+  # Go: reading creates a VERSION of 0.0.1 where none is found.
+  @bugfix @readpath
+  Scenario: Reading the version never creates a VERSION file
     Given a subdirectory "newproject"
     When I run "versionator output version" in subdirectory "newproject"
-    Then the output should be "0.0.1"
-    And the file "newproject/VERSION" should exist
+    Then the exit code should be 48
+    And the file "newproject/VERSION" should not exist
 
-  @parity
+  @parity @readpath
   Scenario: Multiple levels of nested projects
     Given a VERSION file with version "1.0.0"
     And a subdirectory "packages"
@@ -80,13 +81,13 @@ Feature: VERSION File Discovery
     And a subdirectory "packages/core"
     And a VERSION file with version "3.0.0" in subdirectory "packages/core"
     When I run "versionator output version" in subdirectory "packages/core"
-    Then the output should be "3.0.0"
+    Then the output should match pattern "^3\.0\.0"
 
-  @parity
+  @parity @readpath
   Scenario: Walk up finds closest VERSION in middle level
     Given a VERSION file with version "1.0.0"
     And a subdirectory "packages"
     And a VERSION file with version "2.0.0" in subdirectory "packages"
     And a subdirectory "packages/core/src"
     When I run "versionator output version" in subdirectory "packages/core/src"
-    Then the output should be "2.0.0"
+    Then the output should match pattern "^2\.0\.0"

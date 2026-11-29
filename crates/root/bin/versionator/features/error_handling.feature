@@ -12,7 +12,7 @@ Feature: Error Handling
     When I run "versionator unknown"
     Then the exit code should not be 0
 
-  @parity
+  @parity @readpath
   Scenario: Invalid emit format
     Given a VERSION file with version "1.0.0"
     When I run "versionator output emit invalid-format"
@@ -77,13 +77,13 @@ Feature: Error Handling
     Then the exit code should be 0
 
   # Template errors
-  @parity
+  @parity @readpath
   Scenario: Invalid template syntax
     Given a VERSION file with version "1.0.0"
     When I run "versionator output version -t '{{InvalidUnclosed'"
     Then the exit code should not be 0
 
-  @parity
+  @parity @readpath
   Scenario: Template file not found
     Given a VERSION file with version "1.0.0"
     When I run "versionator output emit --template-file nonexistent.tmpl"

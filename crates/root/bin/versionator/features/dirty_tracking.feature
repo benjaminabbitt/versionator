@@ -9,7 +9,7 @@ Feature: Tracked-only dirtiness
     And I commit the VERSION changes
     And a committed file "README.md" with content "# project"
 
-  @parity
+  @parity @readpath
   Scenario: By default an untracked file makes the tree dirty
     Given a file "scratch.txt" with content "untracked"
     When I run "versionator output version -t '[{{UncommittedChanges}}|{{Dirty}}]'"
@@ -17,7 +17,7 @@ Feature: Tracked-only dirtiness
     And the output should be "[1|dirty]"
 
   # changed: dirty.ignoreUntracked: true is dirty.counts: tracked; date_time_dirty is gone: there is one datetime form
-  @changed
+  @changed @readpath
   Scenario: dirty.ignoreUntracked leaves untracked files out
     Given a config file with:
       """
@@ -32,7 +32,7 @@ Feature: Tracked-only dirtiness
     And the output should be "[0|]"
 
   # changed: --ignore-untracked kept as the Go flag name (assumed); date_time_dirty is gone: there is one datetime form
-  @changed @assumed
+  @changed @assumed @readpath
   Scenario: --ignore-untracked leaves untracked files out without config
     Given a file "scratch.txt" with content "untracked"
     When I run "versionator --ignore-untracked output version -t '[{{UncommittedChanges}}|{{Dirty}}]'"
@@ -40,7 +40,7 @@ Feature: Tracked-only dirtiness
     And the output should be "[0|]"
 
   # note: --ignore-untracked kept as the Go flag name (assumed)
-  @parity @assumed
+  @parity @assumed @readpath
   Scenario: A modified tracked file is still dirty
     Given a file "README.md" with content "# changed"
     When I run "versionator --ignore-untracked output version -t '[{{UncommittedChanges}}|{{Dirty}}]'"
