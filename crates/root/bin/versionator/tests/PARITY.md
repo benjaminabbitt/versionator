@@ -31,9 +31,9 @@ scenario's end).
 | `@parity` | Same behaviour as the Go build; passes against it. | 136 |
 | `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 67 (48 rewritten from Go, 19 written new) |
 | `@bugfix` | One of the five known Go bugs; expected to fail against the Go build. | 5 |
-| `@new` | Behaviour the Go build does not have. | 20 |
+| `@new` | Behaviour the Go build does not have. | 21 |
 | `@smoke` | The harness's own check that it is wired to a binary. | 1 |
-| `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 27 |
+| `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 28 |
 | `@slow` | Slow in the Go suite; kept. | 1 |
 
 Go scenarios: 133 ported, 48 changed, 18 dropped (199). No scenario is
@@ -330,6 +330,7 @@ VERSION and a fix.
 | new_behaviour.feature | The JSON carries the stamp and its parts | @new @assumed |
 | new_behaviour.feature | A tag that is not a version is not the tag the stamp counts from | @new |
 | new_behaviour.feature | An annotated version tag at HEAD counts as the tag | @new |
+| new_behaviour.feature | A template can tell a release from a build | @new @assumed |
 | new_behaviour.feature | bump on a tagged HEAD has nothing to bump | @new |
 | declared_prerelease.feature | On the tag the stamp is the declared version | @new |
 | declared_prerelease.feature | Commits past the tag append the commit after the pre-release | @new |

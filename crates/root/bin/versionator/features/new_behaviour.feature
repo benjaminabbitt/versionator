@@ -104,6 +104,12 @@ Feature: The stamp a build carries
     When I run "versionator output version"
     Then the output should be "v1.2.4"
 
+  # on_tag and tag.name are Rust-only variables: the Go build has no AtTag or TagName.
+  @new @assumed
+  Scenario: A template can tell a release from a build
+    When I run "versionator output version -t '{{#on_tag}}release {{tag.name}}{{/on_tag}}{{^on_tag}}build{{/on_tag}}'"
+    Then the output should be "release v1.2.3"
+
   @new
   Scenario: bump on a tagged HEAD has nothing to bump
     When I run "versionator bump"
