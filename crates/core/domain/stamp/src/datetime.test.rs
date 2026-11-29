@@ -95,3 +95,37 @@ fn test_february_has_a_leap_day_in_leap_years_only() {
     );
     assert!(UtcDateTime::new(2024, 2, 30, 0, 0, 0).is_err());
 }
+
+#[test]
+fn test_unix_seconds_are_read_as_utc() {
+    for (seconds, expected) in [
+        (0, "1970-01-01T00:00:00Z"),
+        (-1, "1969-12-31T23:59:59Z"),
+        (86_399, "1970-01-01T23:59:59Z"),
+        (86_400, "1970-01-02T00:00:00Z"),
+        (951_782_400, "2000-02-29T00:00:00Z"),
+        (1_700_000_000, "2023-11-14T22:13:20Z"),
+        (1_709_208_000, "2024-02-29T12:00:00Z"),
+        (4_102_444_800, "2100-01-01T00:00:00Z"),
+        (253_402_300_799, "9999-12-31T23:59:59Z"),
+    ] {
+        assert_eq!(
+            UtcDateTime::from_unix_seconds(seconds).unwrap().iso(),
+            expected,
+            "{seconds}"
+        );
+    }
+}
+
+#[test]
+fn test_unix_seconds_outside_years_0_to_9999_are_refused() {
+    assert!(matches!(
+        UtcDateTime::from_unix_seconds(253_402_300_800),
+        Err(Error::InvalidDateTime { ref field, .. }) if field == "year"
+    ));
+    assert!(
+        UtcDateTime::from_unix_seconds(-62_167_219_200).is_ok(),
+        "year 0, 1 January"
+    );
+    assert!(UtcDateTime::from_unix_seconds(-62_167_219_201).is_err());
+}

@@ -11,7 +11,10 @@ mod format;
 mod mustache;
 mod variables;
 
-pub use ci::{circleci_summary, github_env, github_output, github_summary, Provider, Variables};
+pub use ci::{
+    branch as ci_branch, circleci_summary, github_env, github_output, github_summary, Provider,
+    Variables,
+};
 pub use error::{Error, EN_US};
 pub use format::Format;
 pub use mustache::{Context, Deprecated, Rendered, Template, Value};

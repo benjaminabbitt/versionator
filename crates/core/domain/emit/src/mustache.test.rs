@@ -411,3 +411,24 @@ fn test_an_empty_partial_tag_is_an_empty_tag() {
         Error::EmptyTag { line: 1 }
     );
 }
+
+#[test]
+fn test_the_entries_are_every_name_with_its_text_groups_dotted() {
+    let mut inner = std::collections::BTreeMap::new();
+    inner.insert("author".to_string(), Value::Text("Ada".to_string()));
+    inner.insert("year".to_string(), Value::Text("2026".to_string()));
+    let mut c = context(&[("b", "2"), ("a", "1")]);
+    c.set("flag", Value::Bool(true));
+    c.set("commit", Value::Map(inner));
+    c.set("list", Value::List(vec![]));
+    assert_eq!(
+        c.entries(),
+        [
+            ("a".to_string(), "1".to_string()),
+            ("b".to_string(), "2".to_string()),
+            ("commit.author".to_string(), "Ada".to_string()),
+            ("commit.year".to_string(), "2026".to_string()),
+            ("flag".to_string(), "true".to_string()),
+        ]
+    );
+}

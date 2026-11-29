@@ -116,6 +116,22 @@ fn jenkins_value(value: &str) -> String {
         .replace('\t', "\\t")
 }
 
+/// The branch a CI run says it is on, for a checkout whose HEAD is detached:
+/// the first of the providers' variables that holds one.
+pub fn branch(var: impl Fn(&str) -> Option<String>) -> Option<String> {
+    const VARIABLES: [&str; 6] = [
+        "GITHUB_HEAD_REF",
+        "GITHUB_REF_NAME",
+        "CI_COMMIT_REF_NAME",
+        "BUILD_SOURCEBRANCHNAME",
+        "CIRCLE_BRANCH",
+        "BRANCH_NAME",
+    ];
+    VARIABLES
+        .iter()
+        .find_map(|name| var(name).filter(|value| !value.is_empty()))
+}
+
 /// The lines for `$GITHUB_OUTPUT`: names in lower case with `-` for `_`.
 pub fn github_output(vars: &BTreeMap<String, String>) -> String {
     vars.iter()

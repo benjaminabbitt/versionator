@@ -58,6 +58,28 @@ impl Context {
     pub fn set_text(&mut self, name: &str, text: impl Into<String>) {
         self.set(name, Value::Text(text.into()));
     }
+
+    /// Every name with its text, by name; a group's names dotted after its
+    /// own, a flag as `true` or `false`; lists have no text and are left out.
+    pub fn entries(&self) -> Vec<(String, String)> {
+        fn walk(prefix: &str, value: &Value, out: &mut Vec<(String, String)>) {
+            match value {
+                Value::Text(text) => out.push((prefix.to_string(), text.clone())),
+                Value::Bool(flag) => out.push((prefix.to_string(), flag.to_string())),
+                Value::Map(entries) => {
+                    for (name, inner) in entries {
+                        walk(&format!("{prefix}.{name}"), inner, out);
+                    }
+                }
+                Value::List(_) => {}
+            }
+        }
+        let mut out = Vec::new();
+        for (name, value) in &self.vars {
+            walk(name, value, &mut out);
+        }
+        out
+    }
 }
 
 /// An old name a template used, and the name that replaces it.

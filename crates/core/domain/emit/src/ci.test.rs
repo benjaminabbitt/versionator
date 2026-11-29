@@ -223,3 +223,44 @@ fn test_the_standard_variables_have_the_go_names_with_the_prefix() {
     }
     assert!(variables.to_map("").contains_key("VERSION"));
 }
+
+#[test]
+fn test_the_branch_comes_from_the_first_ci_variable_that_has_one() {
+    assert_eq!(
+        branch(env(&[
+            ("GITHUB_HEAD_REF", "feature/x"),
+            ("GITHUB_REF_NAME", "merge")
+        ])),
+        Some("feature/x".to_string())
+    );
+    assert_eq!(
+        branch(env(&[("GITHUB_REF_NAME", "main")])),
+        Some("main".to_string())
+    );
+    assert_eq!(
+        branch(env(&[("CI_COMMIT_REF_NAME", "gl")])),
+        Some("gl".to_string())
+    );
+    assert_eq!(
+        branch(env(&[("BUILD_SOURCEBRANCHNAME", "az")])),
+        Some("az".to_string())
+    );
+    assert_eq!(
+        branch(env(&[("CIRCLE_BRANCH", "circle")])),
+        Some("circle".to_string())
+    );
+    assert_eq!(
+        branch(env(&[("BRANCH_NAME", "jenkins")])),
+        Some("jenkins".to_string())
+    );
+    assert_eq!(branch(env(&[])), None);
+}
+
+#[test]
+fn test_an_empty_ci_variable_is_no_branch() {
+    assert_eq!(
+        branch(env(&[("GITHUB_HEAD_REF", ""), ("GITHUB_REF_NAME", "main")])),
+        Some("main".to_string())
+    );
+    assert_eq!(branch(env(&[("GITHUB_HEAD_REF", "")])), None);
+}
