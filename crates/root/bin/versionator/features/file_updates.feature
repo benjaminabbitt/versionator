@@ -276,7 +276,7 @@ Feature: Structured File Updates
     And the VERSION should have version "1.0.0"
     And the file "package.json" should contain "0.0.1"
 
-  @new @writepath
+  @new @writepath @assumed
   Scenario: A format is named when the file's name does not say it
     Given a file "manifest" with content:
       """
@@ -295,7 +295,7 @@ Feature: Structured File Updates
     Then the exit code should be 0
     And the file "manifest" should contain "2.0.0"
 
-  @new @writepath
+  @new @writepath @assumed
   Scenario: A file of no known format is refused with the fix
     Given a file "manifest" with content "x"
     And a config file with:

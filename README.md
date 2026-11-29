@@ -66,6 +66,27 @@ versionator patch +     # 0.0.1 -> 0.0.2  (aliases: increment, inc, +)
 versionator release     # Create tag v0.0.2
 ```
 
+## The Rust rewrite (`versionator-rs`)
+
+Off a terminal the Rust build answers in JSON; in a script ask for the plain
+text:
+
+```sh
+VERSION=$(versionator-rs --format text output version)
+eval "$(versionator-rs --format text output ci --provider shell)"
+```
+
+To check the stamp from a git hook, run it from lefthook (there is no
+`init hook`):
+
+```yaml
+# lefthook.yml
+pre-push:
+  commands:
+    version:
+      run: versionator --format text output version
+```
+
 ## About This Project
 
 Versionator is a hobby project solving a real problem. It could be solved with less—a regex parses most version strings just fine. Instead, there's a [370-line formal EBNF grammar](docs/grammar/version.ebnf) covering SemVer, Go pseudo-versions, .NET assembly versions, and more. Written on a Sunday afternoon because formal grammars are fun and passion projects permit glorious digressions.

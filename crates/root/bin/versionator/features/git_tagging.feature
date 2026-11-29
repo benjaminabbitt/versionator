@@ -214,7 +214,7 @@ Feature: Git Release Creation
     Then the exit code should not be 0
 
   # release push: the tag and the branch go to the remote in one atomic push.
-  @new @writepath
+  @new @writepath @assumed
   Scenario: Release push sends the tag and the branch to the remote
     Given a bare remote "origin"
     When I run "versionator release push"
@@ -222,14 +222,14 @@ Feature: Git Release Creation
     And the remote should have the tag "v1.0.0"
     And the remote should have the branch "release/v1.0.0"
 
-  @new @writepath
+  @new @writepath @assumed
   Scenario: Release push without a branch sends only the tag
     Given a bare remote "origin"
     When I run "versionator release push --no-branch"
     Then the exit code should be 0
     And the remote should have the tag "v1.0.0"
 
-  @new @writepath
+  @new @writepath @assumed
   Scenario: A refused push leaves no tag behind, here or there
     When I run "versionator release push --remote nowhere"
     Then the exit code should not be 0
@@ -238,7 +238,7 @@ Feature: Git Release Creation
 
   # A name that git would read as an option is refused as a name, before
   # anything is written.
-  @new @writepath
+  @new @writepath @assumed
   Scenario: A tag name that looks like an option is refused
     Given a committed config file with:
       """
@@ -253,7 +253,7 @@ Feature: Git Release Creation
     And a git tag "--delete-1.0.0" should not exist
 
   # A release needs a version past the latest tag.
-  @new @writepath
+  @new @writepath @assumed
   Scenario: A version not past the latest tag is not released
     Given I create a git tag "v2.0.0"
     And I create a commit with message "chore: later"

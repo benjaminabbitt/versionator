@@ -11,13 +11,13 @@ the old behaviour.
 
 | What | How |
 |---|---|
-| The workspace gate | `just rust-test` runs the `@smoke` and `@readpath` scenarios against `versionator-rs` with `--format text`: the read path (`output version`, `output ci`, `output emit`, `config vars`) must pass, the rest of the checklist is not part of it, so the gate stays green while the other commands are filled in. |
+| The workspace gate | `just rust-test` runs the `@smoke`, `@readpath` and `@writepath` scenarios against `versionator-rs` with `--format text`: the read path (`output version`, `output ci`, `output emit`, `config vars`) must pass, the rest of the checklist is not part of it, so the gate stays green while the other commands are filled in. |
 | The harness against the Go build | `just rust-parity-go` builds `bin/versionator` with the root justfile, requires every `@parity` scenario to pass and every `@bugfix` scenario to fail in an assertion. |
 | How far the rewrite is | `just rust-parity-rs` runs every scenario against `versionator-rs`, counts them (`target/parity/rs.tsv`) and never fails. |
 
 The harness reads its settings from the environment (`tests/acceptance/settings.rs`):
 `VERSIONATOR_TEST_BINARY` (the binary; default: the cargo-built `versionator-rs`),
-`VERSIONATOR_TEST_TAGS` (a tag expression; default `@smoke or @readpath`),
+`VERSIONATOR_TEST_TAGS` (a tag expression; default `@smoke or @readpath or @writepath`),
 `VERSIONATOR_TEST_EXPECT` (`pass`, `fail` or `report`),
 `VERSIONATOR_TEST_FORMAT` (`text` or `json`: put `--format <it>` before every
 `versionator` call, so scenarios written once also run against a binary that
@@ -31,10 +31,11 @@ scenario's end).
 | `@parity` | Same behaviour as the Go build; passes against it. | 132 |
 | `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 72 (53 rewritten from Go, 19 written new) |
 | `@bugfix` | A known Go bug (five, and a read that creates the VERSION file); expected to fail against the Go build. | 11 |
-| `@new` | Behaviour the Go build does not have. | 34 |
-| `@readpath` | Runs only `output version`, `output ci`, `output emit` and `config vars`, with the other tags; part of the workspace gate. | 92 |
+| `@new` | Behaviour the Go build does not have. | 52 |
+| `@readpath` | Runs only `output version`, `output ci`, `output emit` and `config vars`, with the other tags; part of the workspace gate. | 99 |
+| `@writepath` | Runs only the read path's commands and `set`, `bump`, `release`, `release push` and `init`; part of the workspace gate. | 200 |
 | `@smoke` | The harness's own check that it is wired to a binary. | 1 |
-| `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 35 |
+| `@assumed` | A name or value is still a guess (see the command mapping), or an overnight decision below covers it. | 51 |
 | `@slow` | Slow in the Go suite; kept. | 1 |
 
 Go scenarios: 128 ported, 53 changed, 18 dropped (199). No scenario is
@@ -372,3 +373,33 @@ VERSION and a fix.
 | stamp_placement.feature | The short hash length is configurable | @new @assumed |
 | stamp_placement.feature | The old hashLength key migrates onto it | @new @assumed |
 | smoke.feature | The binary reports its version | @smoke |
+
+## Overnight decisions (for owner review)
+
+Choices made without asking, on the suite's conventions, SemVer practice, or
+Go's behaviour where nothing else decided. Each scenario they touch is
+`@assumed`.
+
+| Question | Options | Choice and reason |
+|---|---|---|
+| The prefix of a release tag where the configuration names none | bare; `v`; the VERSION file's own | `v` (Go's historical `v1.2.3`; `bugfixes.feature`'s `release --force` needs it). `prefix: ""` means none. `output version` stays bare where unconfigured. |
+| What the clean-tree check lets through | nothing; VERSION only; VERSION, the configuration and the update targets | The last: the Go scenarios release with an untracked configuration and update files in the tree. Other changes, counted by `dirty.counts`, are refused (48). |
+| What a release commits | VERSION only; VERSION and the update files | VERSION and every update file that changed, in one new commit `chore(release): <tag>`; never an amend, no hook skipped. |
+| `set` without a VERSION file | create it; refuse | Refuse (48) with the fix; `init` creates it. Reading and writing never create VERSION by side effect. |
+| `bump` with no release tag | refuse; count from VERSION | Count from VERSION, as Go: it is then not idempotent until a tag exists. With a tag the bump is computed from the tag, so the same commits give the same version. |
+| `bump` where VERSION is already past what the commits ask | lower it; leave it | Leave it: a bump never lowers. |
+| `bump --mode` default | `all`; `semver`; `conventional` | `all`, as Go. |
+| A release whose VERSION equals the latest tag's version under another tag name | refuse; release | Refuse as not past the latest tag; the same tag at HEAD is the idempotent success. |
+| Exit class of the write path's refusals | 32 or 48 | 48: not clean, behind the tag, tag or branch on another commit, a name git refuses, `--set`/version not valid, no VERSION. 32: a failed git command, a file that is not its format. |
+| A tag or branch name that starts with `-` | refuse; pass after `--` | Refuse as invalid before writing anything: git itself refuses such a tag name. Names still go to git as full refs or after `--`. |
+| `release push` | separate remote flag; fixed remote | `--remote` (default `origin`); one `git push --atomic`; where it fails the tag and branch this run made are deleted. `--force` also forces the push. |
+| `--force` of `release` | tag only; tag and branch | Both: a tag or branch on another commit moves. |
+| Which version the update templates see | the stamp; the declared version | The declared version (no stamp), with the prefix as configured (empty where none), so `package.json` carries `1.2.3`, not `1.2.4-dev.3+g...`. |
+| The `Prefix` of update templates during a release | `v`; empty | Empty where none is configured; only the tag, branch and message templates see `v`. |
+| `init`'s first version and the lefthook hook | 0.0.1 or 0.1.0; keep `init hook` | 0.0.1 (Go's); `init hook` is gone (usage, 48). The lefthook snippet is in `init --help`. |
+| A Go template that names what a rule cannot hold | refuse the file; drop the rule; keep the rest | Keep the rest as one rule with no condition, and warn naming the variables. A migrated `prerelease.template` or `metadata.template` is unconditional and, for metadata, replaces the default metadata rules. |
+| Go keys with no place in the current format | ignore; warn | Warn for each, by path (`logging.output`, an unknown key): the walk knows the Go file's keys and nothing else. `custom` and `updates` children are the user's. |
+| The multi-line value of a GitHub Actions output | heredoc form; refuse | Known gap: values are written as `name=value`; a value with a newline is not delimited. No value versionator makes has one. |
+| `release` and Cargo.lock | sync; leave | Leave: only the configured fields are edited. |
+| `latest_tag` in JSON | bare version; tag name | Both: `latest_tag` is the tag as git names it, `latest_version` the version it names. |
+

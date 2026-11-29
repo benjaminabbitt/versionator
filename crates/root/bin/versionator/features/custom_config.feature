@@ -88,14 +88,14 @@ Feature: Custom Variables and Configuration
     Then the output should contain "build.date_time_utc"
     And the output should contain "build.year"
 
-  @new @writepath
+  @new @writepath @assumed
   Scenario: init does not replace a VERSION file without --force
     When I run "versionator init"
     Then the exit code should be 48
     And the error output should contain "already exists"
     And the file "VERSION" should contain "1.0.0"
 
-  @new @writepath
+  @new @writepath @assumed
   Scenario: init writes a configuration that names its schema
     When I run "versionator init --force --config"
     Then the exit code should be 0
