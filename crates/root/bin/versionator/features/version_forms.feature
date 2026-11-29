@@ -9,27 +9,27 @@ Feature: The forms of a version the VERSION file takes
     And a VERSION file with version "1.0.0"
 
   # Go: unexpected token "v".
-  @bugfix
+  @bugfix @writepath
   Scenario: set accepts a pre-release identifier that starts with v
     When I run "versionator set 1.0.0-vendor"
     Then the exit code should be 0
     And the file "VERSION" should contain "1.0.0-vendor"
 
   # Go: unexpected token "-".
-  @bugfix
+  @bugfix @writepath
   Scenario: set accepts a Go pseudo-version
     When I run "versionator set 0.0.0-20191109021931-daa7c04131f5"
     Then the exit code should be 0
     And the file "VERSION" should contain "0.0.0-20191109021931-daa7c04131f5"
 
   # Go: unexpected token "-".
-  @bugfix
+  @bugfix @writepath
   Scenario: set accepts metadata of digits and a dash
     When I run "versionator set 1.0.0+5-x"
     Then the exit code should be 0
     And the file "VERSION" should contain "1.0.0+5-x"
 
-  @parity
+  @parity @writepath
   Scenario: set refuses a wildcard
     When I run "versionator set 1.0.*"
     Then the exit code should not be 0

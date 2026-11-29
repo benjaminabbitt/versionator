@@ -72,6 +72,15 @@ impl<'a> TextFile<'a> {
 }
 
 impl TextFiles for TextFile<'_> {
+    fn exists(&self, path: &Path) -> PortResult<bool> {
+        self.fs.exists(path).map_err(|cause| {
+            failed(Error::Read {
+                path: path.display().to_string(),
+                cause: cause.to_string(),
+            })
+        })
+    }
+
     fn read(&self, path: &Path) -> PortResult<String> {
         read_text(self.fs, path)
     }

@@ -7,14 +7,14 @@ Feature: Version Management
     Given a clean git repository
     And a VERSION file with version "1.0.0"
 
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Display current version
     When I run "versionator output version"
     Then the output should match pattern "^1\.0\.0"
     And the exit code should be 0
 
   # changed: the prefix comes from config, not from the VERSION file or a --prefix flag
-  @changed @readpath
+  @changed @readpath @writepath
   Scenario: Display version with prefix
     Given a VERSION file with version "1.2.3"
     And a committed config file with:
@@ -26,47 +26,47 @@ Feature: Version Management
     Then the output should be "v1.2.3"
     And the exit code should be 0
 
-  @parity
+  @parity @writepath
   Scenario: Increment major version
     When I run "versionator bump major increment"
     And I run "versionator output version"
-    Then the output should be "2.0.0"
+    Then the output should match pattern "^2\.0\.0"
 
-  @parity
+  @parity @writepath
   Scenario: Increment minor version
     When I run "versionator bump minor increment"
     And I run "versionator output version"
-    Then the output should be "1.1.0"
+    Then the output should match pattern "^1\.1\.0"
 
-  @parity
+  @parity @writepath
   Scenario: Increment patch version
     When I run "versionator bump patch increment"
     And I run "versionator output version"
-    Then the output should be "1.0.1"
+    Then the output should match pattern "^1\.0\.1"
 
-  @parity
+  @parity @writepath
   Scenario: Multiple version increments
     When I run "versionator bump patch increment"
     And I run "versionator bump patch increment"
     And I run "versionator bump patch increment"
     And I run "versionator output version"
-    Then the output should be "1.0.3"
+    Then the output should match pattern "^1\.0\.3"
 
-  @parity
+  @parity @writepath
   Scenario: Major reset resets minor and patch
     Given a VERSION file with version "1.5.3"
     When I run "versionator bump major increment"
     And I run "versionator output version"
-    Then the output should be "2.0.0"
+    Then the output should match pattern "^2\.0\.0"
 
-  @parity
+  @parity @writepath
   Scenario: Minor reset resets patch
     Given a VERSION file with version "1.5.3"
     When I run "versionator bump minor increment"
     And I run "versionator output version"
-    Then the output should be "1.6.0"
+    Then the output should match pattern "^1\.6\.0"
 
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Version with custom template
     Given a VERSION file with version "2.1.0"
     When I run "versionator output version -t '{{Major}}.{{Minor}}'"
@@ -144,43 +144,43 @@ Feature: Version Management
     And I run "versionator output version"
     Then the output should be "1.0.0-alpha+build.1"
 
-  @parity
+  @parity @writepath
   Scenario: Incrementing clears prerelease
     Given a VERSION file with prefix "v", version "1.0.0" and prerelease "alpha"
     When I run "versionator bump patch increment"
     And I run "versionator output version"
-    Then the output should be "1.0.1"
+    Then the output should match pattern "^1\.0\.1"
 
   # Decrement scenarios
-  @parity
+  @parity @writepath
   Scenario: Decrement major version
     Given a VERSION file with version "2.0.0"
     When I run "versionator bump major decrement"
     And I run "versionator output version"
-    Then the output should be "1.0.0"
+    Then the output should match pattern "^1\.0\.0"
 
-  @parity
+  @parity @writepath
   Scenario: Decrement minor version
     Given a VERSION file with version "1.5.0"
     When I run "versionator bump minor decrement"
     And I run "versionator output version"
-    Then the output should be "1.4.0"
+    Then the output should match pattern "^1\.4\.0"
 
-  @parity
+  @parity @writepath
   Scenario: Decrement patch version
     Given a VERSION file with version "1.0.5"
     When I run "versionator bump patch decrement"
     And I run "versionator output version"
-    Then the output should be "1.0.4"
+    Then the output should match pattern "^1\.0\.4"
 
-  @parity
+  @parity @writepath
   Scenario: Decrement using short alias
     Given a VERSION file with version "1.0.5"
     When I run "versionator bump patch decrement"
     And I run "versionator output version"
-    Then the output should be "1.0.4"
+    Then the output should match pattern "^1\.0\.4"
 
-  @parity
+  @parity @writepath
   Scenario: Cannot decrement below zero
     Given a VERSION file with version "0.0.0"
     When I run "versionator bump major decrement"

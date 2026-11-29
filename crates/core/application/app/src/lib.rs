@@ -1,5 +1,5 @@
-//! The read-path commands as use cases: `output version`, `config vars`,
-//! `output ci` and `output emit`, over the ports.
+//! The commands as use cases over the ports: `output version`, `config vars`,
+//! `output ci` and `output emit`; `set`, `bump`, `release` and `init`.
 //!
 //! Each command finds the VERSION file from the working directory up to the
 //! repository root, reads it and the configuration beside it, asks the
@@ -8,22 +8,32 @@
 //! touches the file system, git, the clock or the environment: the
 //! [`Services`] do.
 
+mod bump;
 mod ci;
 mod emit;
 mod error;
+mod init;
+mod release;
 mod resolve;
+mod set;
 mod show;
 mod vars;
+mod write;
 
 use std::path::{Path, PathBuf};
 
 use versionator_ports::{
-    CiOutput, Clock, ConfigStore, Environment, Repository, TextFiles, VersionFiles,
+    CiOutput, Clock, ConfigStore, Environment, FileUpdates, History, Publisher, Repository,
+    TextFiles, VersionFiles,
 };
 
+pub use bump::{BumpDone, BumpRequest, Bumped, Direction, Why};
 pub use ci::{CiRequest, CiShown};
 pub use emit::{Dumped, EmitRequest, Emitted};
 pub use error::{Class, Error, Warning, EN_US};
+pub use init::InitRequest;
+pub use release::{ReleaseRequest, Released};
+pub use set::{SetDone, SetRequest};
 pub use show::{ShowRequest, Shown};
 pub use vars::VarsShown;
 
@@ -37,6 +47,9 @@ pub struct Services<'a> {
     pub text_files: &'a dyn TextFiles,
     pub config: &'a dyn ConfigStore,
     pub ci: &'a dyn CiOutput,
+    pub history: &'a dyn History,
+    pub publisher: &'a dyn Publisher,
+    pub updates: &'a dyn FileUpdates,
 }
 
 /// The flags every command takes.

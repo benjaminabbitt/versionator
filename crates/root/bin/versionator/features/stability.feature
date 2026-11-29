@@ -31,7 +31,7 @@ Feature: Stability Settings
     And the VERSION should have prerelease ""
 
   # changed: emit uses the VERSION file's pre-release; no configuration
-  @changed @readpath
+  @changed @readpath @writepath
   Scenario: Emit uses VERSION file when stable is true
     Given a VERSION file with prefix "", version "1.0.0" and prerelease "rc.1"
     And I commit the VERSION changes

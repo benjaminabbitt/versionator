@@ -17,6 +17,7 @@ use versionator_app::{App, Services};
 use versionator_ci_env::{CiFiles, Targets};
 use versionator_cli::{run, Context};
 use versionator_config::ConfigFile;
+use versionator_file_updates::FileEdits;
 use versionator_git::Git;
 use versionator_version_file::{TextFile, VersionFile};
 
@@ -45,6 +46,7 @@ fn main() -> ExitCode {
     let text_files = TextFile::new(&fs);
     let config = ConfigFile::new(&fs);
     let ci = CiFiles::new(&fs, targets(&env));
+    let updates = FileEdits::new(&fs);
     let environment = SnapshotEnvironment(&env);
     let app = App::new(
         Services {
@@ -55,6 +57,9 @@ fn main() -> ExitCode {
             text_files: &text_files,
             config: &config,
             ci: &ci,
+            history: &git,
+            publisher: &git,
+            updates: &updates,
         },
         cwd,
     );

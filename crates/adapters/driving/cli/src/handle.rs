@@ -28,7 +28,7 @@ pub(crate) struct Run<'a, 'app> {
 
 type Outcome = Result<(), Failure>;
 
-fn app_failure(error: Error) -> Failure {
+pub(crate) fn app_failure(error: Error) -> Failure {
     let exit = match error.class() {
         versionator_app::Class::Failed => cli_support::Exit::FAILED,
         versionator_app::Class::Declined => cli_support::Exit::REFUSED,
@@ -36,13 +36,13 @@ fn app_failure(error: Error) -> Failure {
     Failure::new(error, exit)
 }
 
-fn write_failure(cause: io::Error) -> Failure {
+pub(crate) fn write_failure(cause: io::Error) -> Failure {
     Failure::of(CliError::Output {
         cause: cause.to_string(),
     })
 }
 
-fn options(matches: &ArgMatches) -> Options {
+pub(crate) fn options(matches: &ArgMatches) -> Options {
     Options {
         ignore_untracked: matches.get_flag(IGNORE_UNTRACKED),
     }
@@ -72,11 +72,11 @@ fn path_of(matches: &ArgMatches, name: &str) -> Option<PathBuf> {
 }
 
 impl Run<'_, '_> {
-    fn notices(&self, warnings: &[Report], err: &mut dyn Write) {
+    pub(crate) fn notices(&self, warnings: &[Report], err: &mut dyn Write) {
         say_notices(warnings, PROGRAM, self.format, self.catalog, err);
     }
 
-    fn answer<T: serde::Serialize>(
+    pub(crate) fn answer<T: serde::Serialize>(
         &self,
         out: &mut dyn Write,
         value: &T,

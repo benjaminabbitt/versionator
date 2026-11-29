@@ -8,14 +8,14 @@ Feature: Git Release Creation
     And a VERSION file with prefix "v" and version "1.0.0"
     And a committed file "README.md" with content "# My Project"
 
-  @parity
+  @parity @writepath
   Scenario: Create version tag and release branch
     When I run "versionator release"
     Then a git tag "v1.0.0" should exist
     And a git branch "release/v1.0.0" should exist
     And the exit code should be 0
 
-  @parity
+  @parity @writepath
   Scenario: Create release after version increment with auto-commit
     When I run "versionator bump minor increment"
     And I run "versionator release"
@@ -23,7 +23,7 @@ Feature: Git Release Creation
     And a git branch "release/v1.1.0" should exist
     And the output should contain "Committed VERSION file"
 
-  @parity
+  @parity @writepath
   Scenario: Create release with prerelease
     Given a VERSION file with prefix "v", version "1.0.0" and prerelease "alpha"
     When I run "versionator release"
@@ -34,7 +34,7 @@ Feature: Git Release Creation
   # module version. The metadata still reaches the annotated tag message, and a
   # project that wants it in the tag can add {{MetadataWithPlus}} to its own
   # release tag template.
-  @parity
+  @parity @writepath
   Scenario: Create release with metadata
     Given a VERSION file with prefix "v", version "1.0.0" and metadata "build.123"
     When I run "versionator release"
@@ -42,7 +42,7 @@ Feature: Git Release Creation
     And the tag "v1.0.0" should have message "Release 1.0.0+build.123"
 
   # changed: release.createBranch: true|false is release.branch: create|none
-  @changed
+  @changed @writepath
   Scenario: Metadata reaches the tag when the template asks for it
     Given a VERSION file with prefix "v", version "1.0.0" and metadata "build.123"
     And a committed config file with:
@@ -59,7 +59,7 @@ Feature: Git Release Creation
   # a root module and a submodule. That is why it carries its own trailing
   # slash rather than the template supplying one.
   # changed: release.createBranch: true|false is release.branch: create|none
-  @changed
+  @changed @writepath
   Scenario: Module path template tags a root module unchanged
     Given a committed config file with:
       """
@@ -72,7 +72,7 @@ Feature: Git Release Creation
     Then a git tag "v1.0.0" should exist
 
   # changed: release.createBranch: true|false is release.branch: create|none
-  @changed
+  @changed @writepath
   Scenario: Tag template with a literal component prefix
     Given a committed config file with:
       """
@@ -85,7 +85,7 @@ Feature: Git Release Creation
     Then a git tag "tools-v1.0.0" should exist
 
   # changed: release.createBranch: true|false is release.branch: create|none
-  @changed
+  @changed @writepath
   Scenario: Release message rendered from a template
     Given a committed config file with:
       """
@@ -98,7 +98,7 @@ Feature: Git Release Creation
     Then the tag "v1.0.0" should have message "chore(release): v1.0.0"
 
   # changed: release.createBranch: true|false is release.branch: create|none
-  @changed
+  @changed @writepath
   Scenario: Release branch rendered from a template
     Given a committed config file with:
       """
@@ -111,7 +111,7 @@ Feature: Git Release Creation
     Then a git branch "releases/1.0" should exist
 
   # changed: release.createBranch: true|false is release.branch: create|none
-  @changed
+  @changed @writepath
   Scenario: A tag template that renders an unusable name is rejected
     Given a committed config file with:
       """
@@ -124,7 +124,7 @@ Feature: Git Release Creation
     Then the exit code should not be 0
     And the output should contain "invalid tag name"
 
-  @parity
+  @parity @writepath
   Scenario: Release with custom message
     When I run "versionator release -m 'Release version 1.0.0'"
     Then a git tag "v1.0.0" should exist
@@ -132,7 +132,7 @@ Feature: Git Release Creation
 
   # Re-running release with the tag already at HEAD is the documented
   # "release then push" flow and must succeed rather than demand --force.
-  @parity
+  @parity @writepath
   Scenario: Re-releasing the same commit is idempotent
     When I run "versionator release"
     And I run "versionator release"
@@ -140,7 +140,7 @@ Feature: Git Release Creation
 
   # A tag that exists at a DIFFERENT commit is still refused: silently moving
   # a published tag is what --force is for.
-  @parity
+  @parity @writepath
   Scenario: Prevent retagging a different commit
     When I run "versionator release"
     And I create a commit with message "chore: another commit"
@@ -148,12 +148,12 @@ Feature: Git Release Creation
     Then the exit code should not be 0
     And the output should contain "already exists"
 
-  @parity
+  @parity @writepath
   Scenario: Tag points to correct commit
     When I run "versionator release"
     Then the tag "v1.0.0" should point to HEAD
 
-  @parity
+  @parity @writepath
   Scenario: Multiple releases
     When I run "versionator release"
     And I run "versionator bump patch increment"
@@ -161,13 +161,13 @@ Feature: Git Release Creation
     Then a git tag "v1.0.0" should exist
     And a git tag "v1.0.1" should exist
 
-  @parity
+  @parity @writepath
   Scenario: Release without branch creation
     When I run "versionator release --no-branch"
     Then a git tag "v1.0.0" should exist
     And a git branch "release/v1.0.0" should not exist
 
-  @parity
+  @parity @writepath
   Scenario: Fail release when other files are dirty
     Given an uncommitted file "dirty.txt" with content "dirty"
     When I run "versionator release"
@@ -175,14 +175,14 @@ Feature: Git Release Creation
     And the output should contain "working directory is not clean"
 
   # release follows dirty.ignoreUntracked / --ignore-untracked
-  @parity
+  @parity @writepath
   Scenario: By default an untracked file blocks a release
     Given a file "scratch.txt" with content "untracked"
     When I run "versionator release"
     Then the exit code should not be 0
 
   # changed: dirty.ignoreUntracked: true is dirty.counts: tracked
-  @changed
+  @changed @writepath
   Scenario: dirty.ignoreUntracked lets an untracked-only tree release
     Given a config file with:
       """
@@ -199,7 +199,7 @@ Feature: Git Release Creation
     And a git tag "v1.0.0" should exist
 
   # note: --ignore-untracked kept as the Go flag name (assumed)
-  @parity @assumed
+  @parity @assumed @writepath
   Scenario: --ignore-untracked lets an untracked-only tree release
     Given a file "scratch.txt" with content "untracked"
     When I run "versionator --ignore-untracked release"
@@ -207,8 +207,57 @@ Feature: Git Release Creation
     And a git tag "v1.0.0" should exist
 
   # note: --ignore-untracked kept as the Go flag name (assumed)
-  @parity @assumed
+  @parity @assumed @writepath
   Scenario: A modified tracked file still blocks a release under --ignore-untracked
     Given a file "README.md" with content "# changed"
     When I run "versionator --ignore-untracked release"
     Then the exit code should not be 0
+
+  # release push: the tag and the branch go to the remote in one atomic push.
+  @new @writepath
+  Scenario: Release push sends the tag and the branch to the remote
+    Given a bare remote "origin"
+    When I run "versionator release push"
+    Then the exit code should be 0
+    And the remote should have the tag "v1.0.0"
+    And the remote should have the branch "release/v1.0.0"
+
+  @new @writepath
+  Scenario: Release push without a branch sends only the tag
+    Given a bare remote "origin"
+    When I run "versionator release push --no-branch"
+    Then the exit code should be 0
+    And the remote should have the tag "v1.0.0"
+
+  @new @writepath
+  Scenario: A refused push leaves no tag behind, here or there
+    When I run "versionator release push --remote nowhere"
+    Then the exit code should not be 0
+    And a git tag "v1.0.0" should not exist
+    And a git branch "release/v1.0.0" should not exist
+
+  # A name that git would read as an option is refused as a name, before
+  # anything is written.
+  @new @writepath
+  Scenario: A tag name that looks like an option is refused
+    Given a committed config file with:
+      """
+      schema_version: 1
+      release:
+        branch: none
+        tagTemplate: "--delete-{{MajorMinorPatch}}"
+      """
+    When I run "versionator release"
+    Then the exit code should be 48
+    And the output should contain "invalid tag name"
+    And a git tag "--delete-1.0.0" should not exist
+
+  # A release needs a version past the latest tag.
+  @new @writepath
+  Scenario: A version not past the latest tag is not released
+    Given I create a git tag "v2.0.0"
+    And I create a commit with message "chore: later"
+    When I run "versionator release"
+    Then the exit code should be 48
+    And the output should contain "not past the latest tag"
+    And a git tag "v1.0.0" should not exist

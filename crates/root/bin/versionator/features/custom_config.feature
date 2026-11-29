@@ -45,19 +45,19 @@ Feature: Custom Variables and Configuration
     And I run "versionator output version -t '{{MajorMinorPatch}}-{{Env}}' --set Env=prod"
     Then the output should be "1.0.0-prod"
 
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Multiple --set flags
     When I run "versionator output version -t '{{Var1}}-{{Var2}}' --set Var1=hello --set Var2=world"
     Then the output should be "hello-world"
 
   # Init command
-  @parity
+  @parity @writepath
   Scenario: Init with force overwrites VERSION file
     When I run "versionator init --force --version 2.0.0"
     Then the exit code should be 0
     And the file "VERSION" should contain "2.0.0"
 
-  @parity
+  @parity @writepath
   Scenario: Init with config creates config file
     When I run "versionator init --force --config"
     Then the exit code should be 0
@@ -66,7 +66,7 @@ Feature: Custom Variables and Configuration
 
   # Vars command
   # changed: the variables are snake_case (the old names are aliases)
-  @changed @assumed @readpath
+  @changed @assumed @readpath @writepath
   Scenario: Show template variables
     When I run "versionator config vars"
     Then the exit code should be 0
@@ -75,15 +75,29 @@ Feature: Custom Variables and Configuration
     And the output should contain "patch"
 
   # changed: the variables are snake_case (the old names are aliases)
-  @changed @assumed @readpath
+  @changed @assumed @readpath @writepath
   Scenario: Vars shows VCS info
     When I run "versionator config vars"
     Then the output should contain "short_hash"
     And the output should contain "branch_name"
 
   # changed: the variables are snake_case (the old names are aliases)
-  @changed @assumed @readpath
+  @changed @assumed @readpath @writepath
   Scenario: Vars shows build timestamps
     When I run "versionator config vars"
     Then the output should contain "build.date_time_utc"
     And the output should contain "build.year"
+
+  @new @writepath
+  Scenario: init does not replace a VERSION file without --force
+    When I run "versionator init"
+    Then the exit code should be 48
+    And the error output should contain "already exists"
+    And the file "VERSION" should contain "1.0.0"
+
+  @new @writepath
+  Scenario: init writes a configuration that names its schema
+    When I run "versionator init --force --config"
+    Then the exit code should be 0
+    And the file ".versionator.yaml" should contain "schema_version: 1"
+

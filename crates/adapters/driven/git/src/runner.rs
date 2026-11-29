@@ -41,9 +41,27 @@ impl Git {
         }
     }
 
+    /// git's stdout exactly as it printed it, when it succeeds.
+    pub(crate) fn ok_raw(&self, dir: &Path, args: &[&str]) -> Result<String, Error> {
+        match self.probe_raw(dir, args)? {
+            Ok(text) => Ok(text),
+            Err(stderr) => Err(Error::GitFailed {
+                command: args.join(" "),
+                dir: dir.display().to_string(),
+                stderr,
+            }),
+        }
+    }
+
     /// git's stdout, or its stderr when it exits with a failure: a question
     /// whose answer may be no.
     pub(crate) fn probe(&self, dir: &Path, args: &[&str]) -> Result<Result<String, String>, Error> {
+        Ok(self
+            .probe_raw(dir, args)?
+            .map(|text| text.strip_suffix('\n').unwrap_or(&text).to_string()))
+    }
+
+    fn probe_raw(&self, dir: &Path, args: &[&str]) -> Result<Result<String, String>, Error> {
         let spec = Spec::new(&self.program)
             .args(args)
             .envs(self.env.iter().cloned())
@@ -52,7 +70,7 @@ impl Git {
         let outcome = run_within(&spec, &Within::new(DEADLINE))?;
         let succeeded = !outcome.timed_out && outcome.status.is_some_and(|s| s.success());
         if succeeded {
-            Ok(Ok(text(outcome.stdout)))
+            Ok(Ok(String::from_utf8_lossy(&outcome.stdout).into_owned()))
         } else if outcome.timed_out {
             Ok(Err("timed out".to_string()))
         } else {

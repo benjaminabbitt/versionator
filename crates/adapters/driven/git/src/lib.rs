@@ -7,6 +7,7 @@
 //! HEAD are only read.
 
 mod error;
+mod publish;
 mod repository;
 mod runner;
 mod tags;

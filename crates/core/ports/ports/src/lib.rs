@@ -10,6 +10,7 @@
 
 mod fix;
 mod settings;
+mod write;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -20,7 +21,8 @@ use versionator_stamp::{RepoState, UtcDateTime};
 use versionator_version::Version;
 
 pub use fix::FixOf;
-pub use settings::{DirtyCounts, Loaded, Settings};
+pub use settings::{DirtyCounts, Loaded, Release, Settings, Update};
+pub use write::{FileUpdates, History, Publisher, RefKind, Rewrite, UpdateRequest};
 
 /// Why a port could not do what it was asked: a coded report, and whether the
 /// command is to be declined (a precondition the user can fix, such as a
@@ -111,6 +113,9 @@ pub trait VersionFiles {
 /// Plain text files: a template, an output.
 pub trait TextFiles {
     fn read(&self, path: &Path) -> PortResult<String>;
+
+    /// Whether a file is at `path`.
+    fn exists(&self, path: &Path) -> PortResult<bool>;
 
     /// `text` written whole to `path`, replacing what was there.
     fn write(&self, path: &Path, text: &str) -> PortResult<()>;

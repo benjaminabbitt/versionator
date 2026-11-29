@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn test_defaults_run_the_smoke_and_read_path_scenarios_in_text_against_the_cargo_binary() {
     let settings = read(&EnvSnapshot::of(Vec::<(String, String)>::new()));
-    assert_eq!(settings.tags, "@smoke or @readpath");
+    assert_eq!(settings.tags, "@smoke or @readpath or @writepath");
     assert_eq!(settings.expect, Expect::Pass);
     assert_eq!(settings.format.as_deref(), Some("text"));
     assert!(

@@ -46,6 +46,8 @@ pub struct VersionatorWorld {
     /// Variables set for every program a step starts (`the environment
     /// variable ... is ...`).
     pub env: Vec<(String, String)>,
+    /// The bare repository `a bare remote` made, removed with the scenario.
+    pub remote: Option<Rooted>,
     pub exit_code: i32,
     /// An assertion failed (the scenario's expectation, not its setup).
     pub assertion_failed: bool,
@@ -65,6 +67,7 @@ impl VersionatorWorld {
             output: String::new(),
             stderr: String::new(),
             env: Vec::new(),
+            remote: None,
             exit_code: 0,
             assertion_failed: false,
             failure: None,

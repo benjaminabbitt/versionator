@@ -34,6 +34,27 @@ pub enum Error {
     InvalidSet { argument: String },
     /// `emit` with nothing to emit.
     EmitNeedsAFormat,
+    /// `set`'s argument is not a version.
+    InvalidVersion {
+        text: String,
+        cause: versionator_version::Error,
+    },
+    /// The command works on a repository and the directory is in none.
+    NotARepository { dir: String },
+    /// The tree has changes the release would carry along.
+    Dirty { files: String },
+    /// The VERSION is not past the latest tag.
+    BehindTag { version: String, tag: String },
+    /// The tag is on another commit.
+    TagExists { name: String },
+    /// The branch is on another commit.
+    BranchExists { name: String },
+    /// A name git does not take.
+    InvalidName { kind: &'static str, name: String },
+    /// `init` where the file is already.
+    AlreadyThere { path: String },
+    /// Nothing can be bumped: the arithmetic of a version failed.
+    Version(versionator_version::Error),
     /// A port failed; said as the port said it.
     Port(PortError),
     /// The stamp could not be made; said as the stamp said it.
@@ -48,14 +69,24 @@ impl Error {
             Error::NoVersionFile { .. }
             | Error::InvalidSet { .. }
             | Error::EmitNeedsAFormat
+            | Error::InvalidVersion { .. }
+            | Error::NotARepository { .. }
+            | Error::Dirty { .. }
+            | Error::BehindTag { .. }
+            | Error::TagExists { .. }
+            | Error::BranchExists { .. }
+            | Error::InvalidName { .. }
+            | Error::AlreadyThere { .. }
             | Error::Emit(
                 versionator_emit::Error::UnsupportedFormat { .. }
                 | versionator_emit::Error::UnknownProvider { .. },
             )
             | Error::Port(PortError { declined: true, .. }) => Class::Declined,
-            Error::BadVersionFile { .. } | Error::Port(_) | Error::Stamp(_) | Error::Emit(_) => {
-                Class::Failed
-            }
+            Error::BadVersionFile { .. }
+            | Error::Version(_)
+            | Error::Port(_)
+            | Error::Stamp(_)
+            | Error::Emit(_) => Class::Failed,
         }
     }
 }
@@ -75,6 +106,15 @@ impl Diagnostic for Error {
             Error::BadVersionFile { .. } => code!("bad-version-file"),
             Error::InvalidSet { .. } => code!("invalid-set"),
             Error::EmitNeedsAFormat => code!("emit-needs-a-format"),
+            Error::InvalidVersion { .. } => code!("invalid-version"),
+            Error::NotARepository { .. } => code!("not-a-repository"),
+            Error::Dirty { .. } => code!("dirty"),
+            Error::BehindTag { .. } => code!("behind-tag"),
+            Error::TagExists { .. } => code!("tag-exists"),
+            Error::BranchExists { .. } => code!("branch-exists"),
+            Error::InvalidName { .. } => code!("invalid-name"),
+            Error::AlreadyThere { .. } => code!("already-there"),
+            Error::Version(error) => error.code(),
             Error::Port(error) => error.cause.code(),
             Error::Stamp(error) => error.code(),
             Error::Emit(error) => error.code(),
@@ -92,6 +132,28 @@ impl Diagnostic for Error {
             }
             Error::InvalidSet { argument } => vec![("argument", argument.as_str().into())],
             Error::EmitNeedsAFormat => vec![],
+            Error::InvalidVersion { text, cause } => {
+                vec![
+                    ("text", text.as_str().into()),
+                    ("cause", Arg::nested(cause)),
+                ]
+            }
+            Error::NotARepository { dir } => vec![("dir", dir.as_str().into())],
+            Error::Dirty { files } => vec![("files", files.as_str().into())],
+            Error::BehindTag { version, tag } => {
+                vec![
+                    ("version", version.as_str().into()),
+                    ("tag", tag.as_str().into()),
+                ]
+            }
+            Error::TagExists { name } | Error::BranchExists { name } => {
+                vec![("name", name.as_str().into())]
+            }
+            Error::InvalidName { kind, name } => {
+                vec![("kind", (*kind).into()), ("name", name.as_str().into())]
+            }
+            Error::AlreadyThere { path } => vec![("path", path.as_str().into())],
+            Error::Version(error) => error.args(),
             Error::Port(error) => error.cause.args(),
             Error::Stamp(error) => error.args(),
             Error::Emit(error) => error.args(),
@@ -160,6 +222,25 @@ pub fn diagnostic_samples() -> Vec<Box<dyn Diagnostic>> {
     let no_version = Error::NoVersionFile {
         dir: "/p".to_string(),
     };
+    let not_repo = Error::NotARepository {
+        dir: "/p".to_string(),
+    };
+    let dirty = Error::Dirty {
+        files: "a, b".to_string(),
+    };
+    let behind = Error::BehindTag {
+        version: "1.0.0".to_string(),
+        tag: "v1.2.0".to_string(),
+    };
+    let tag_exists = Error::TagExists {
+        name: "v1".to_string(),
+    };
+    let branch_exists = Error::BranchExists {
+        name: "b".to_string(),
+    };
+    let already = Error::AlreadyThere {
+        path: "/p/VERSION".to_string(),
+    };
     let deprecated = Warning::DeprecatedVariable {
         old: "Major".to_string(),
         new: "major".to_string(),
@@ -175,6 +256,26 @@ pub fn diagnostic_samples() -> Vec<Box<dyn Diagnostic>> {
             argument: "x".to_string(),
         }),
         Box::new(Error::EmitNeedsAFormat),
+        Box::new(Error::InvalidVersion {
+            text: "1.0.*".to_string(),
+            cause: versionator_version::Error::Empty,
+        }),
+        FixOf::boxed(&not_repo),
+        Box::new(not_repo),
+        FixOf::boxed(&dirty),
+        Box::new(dirty),
+        FixOf::boxed(&behind),
+        Box::new(behind),
+        FixOf::boxed(&tag_exists),
+        Box::new(tag_exists),
+        FixOf::boxed(&branch_exists),
+        Box::new(branch_exists),
+        Box::new(Error::InvalidName {
+            kind: "tag",
+            name: "a b".to_string(),
+        }),
+        FixOf::boxed(&already),
+        Box::new(already),
         FixOf::boxed(&deprecated),
         Box::new(deprecated),
     ]

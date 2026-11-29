@@ -11,7 +11,15 @@ use versionator_version::Version;
 
 use crate::{App, Error, Options};
 
+/// The configuration file's name.
+pub(crate) const CONFIG_FILE: &str = ".versionator.yaml";
+
 pub(crate) struct Resolved {
+    pub declared: Version,
+    /// The VERSION file.
+    pub version_path: PathBuf,
+    /// What precedes the prefix in the project's tags.
+    pub scope: String,
     pub settings: Settings,
     pub snapshot: Option<Snapshot>,
     pub stamp: Stamp,
@@ -75,7 +83,8 @@ impl App<'_> {
             path: path.display().to_string(),
             cause,
         })?;
-        let dir = path.parent().unwrap_or(&self.cwd);
+        let dir = path.parent().unwrap_or(&self.cwd).to_path_buf();
+        let dir = dir.as_path();
 
         let loaded = services.config.load(dir)?;
         let mut settings = loaded.settings;
@@ -114,6 +123,9 @@ impl App<'_> {
         let mut warnings = loaded.warnings;
         warnings.extend(stamped.warnings.iter().map(|w| Report::of(w)));
         Ok(Resolved {
+            declared,
+            version_path: path.clone(),
+            scope,
             settings,
             snapshot,
             stamp: stamped,

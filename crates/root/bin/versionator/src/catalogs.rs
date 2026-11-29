@@ -14,6 +14,7 @@ pub fn all() -> Vec<Source> {
         versionator_version_file::EN_US,
         versionator_config::EN_US,
         versionator_ci_env::EN_US,
+        versionator_file_updates::EN_US,
         run_within::EN_US,
         tidemark::EN_US,
         tidemark_files::EN_US,

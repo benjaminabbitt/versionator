@@ -26,6 +26,7 @@ pub(crate) fn catalogs() -> Vec<Source> {
         versionator_stamp::EN_US,
         versionator_emit::EN_US,
         versionator_version::EN_US,
+        versionator_commits::EN_US,
     ]
 }
 

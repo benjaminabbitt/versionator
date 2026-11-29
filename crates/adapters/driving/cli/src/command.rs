@@ -14,6 +14,16 @@ pub(crate) const OUTPUT: &str = "output";
 pub(crate) const PROVIDER: &str = "provider";
 pub(crate) const PREFIX: &str = "prefix";
 pub(crate) const EMIT_FORMAT: &str = "emit-format";
+pub(crate) const VERSION_ARG: &str = "version";
+pub(crate) const LEVEL: &str = "level";
+pub(crate) const DIRECTION: &str = "direction";
+pub(crate) const DRY_RUN: &str = "dry-run";
+pub(crate) const MODE: &str = "mode";
+pub(crate) const MESSAGE: &str = "message";
+pub(crate) const NO_BRANCH: &str = "no-branch";
+pub(crate) const FORCE: &str = "force";
+pub(crate) const REMOTE: &str = "remote";
+pub(crate) const CONFIG: &str = "config";
 
 /// The program: its global flags and the read-only commands.
 pub fn command(version: &'static str) -> Command {
@@ -38,6 +48,10 @@ pub fn command(version: &'static str) -> Command {
         )
         .subcommand(output())
         .subcommand(config())
+        .subcommand(set_command())
+        .subcommand(bump())
+        .subcommand(release())
+        .subcommand(init())
 }
 
 fn set() -> Arg {
@@ -149,4 +163,113 @@ fn config() -> Command {
         .about("What the configuration and the repository give a template")
         .subcommand_required(true)
         .subcommand(Command::new("vars").about("Every template variable and its value"))
+}
+
+fn set_command() -> Command {
+    Command::new("set")
+        .about("Write a version to the VERSION file and the configured updates")
+        .arg(
+            Arg::new(VERSION_ARG)
+                .value_name("version")
+                .required(true)
+                .help("Any SemVer version, with or without a leading v"),
+        )
+}
+
+fn bump() -> Command {
+    Command::new("bump")
+        .about("Raise or lower the version; with no level, as the commits since the latest tag say")
+        .arg(
+            Arg::new(LEVEL)
+                .value_name("level")
+                .value_parser(["major", "minor", "patch"])
+                .requires(DIRECTION)
+                .help("The part of the version to change"),
+        )
+        .arg(
+            Arg::new(DIRECTION)
+                .value_name("direction")
+                .value_parser(["increment", "decrement"])
+                .requires(LEVEL)
+                .help("Which way"),
+        )
+        .arg(
+            Arg::new(DRY_RUN)
+                .long(DRY_RUN)
+                .action(ArgAction::SetTrue)
+                .help("Say what would change and change nothing"),
+        )
+        .arg(
+            Arg::new(MODE)
+                .long(MODE)
+                .value_name("mode")
+                .value_parser(["semver", "conventional", "all"])
+                .default_value("all")
+                .help("Which commits count: +semver: markers, Conventional Commits, or both"),
+        )
+}
+
+fn release() -> Command {
+    Command::new("release")
+        .about("Commit VERSION and the updates, tag the version and make the release branch")
+        .arg(
+            Arg::new(MESSAGE)
+                .long(MESSAGE)
+                .short('m')
+                .value_name("message")
+                .global(true)
+                .help("The tag's message"),
+        )
+        .arg(
+            Arg::new(NO_BRANCH)
+                .long(NO_BRANCH)
+                .action(ArgAction::SetTrue)
+                .global(true)
+                .help("Make no release branch"),
+        )
+        .arg(
+            Arg::new(FORCE)
+                .long(FORCE)
+                .action(ArgAction::SetTrue)
+                .global(true)
+                .help("Move a tag or a branch that is on another commit"),
+        )
+        .subcommand(
+            Command::new("push")
+                .about("Release, then push the tag and the branch in one atomic push")
+                .arg(
+                    Arg::new(REMOTE)
+                        .long(REMOTE)
+                        .value_name("remote")
+                        .default_value("origin")
+                        .help("Where to push"),
+                ),
+        )
+}
+
+fn init() -> Command {
+    Command::new("init")
+        .about("Start a project: a VERSION file, and with --config a configuration")
+        .after_help(
+            "To stamp builds from a git hook, run versionator in lefthook.yml:\n\n  \
+             pre-push:\n    commands:\n      version:\n        run: versionator --format text output version",
+        )
+        .arg(
+            Arg::new(FORCE)
+                .long(FORCE)
+                .action(ArgAction::SetTrue)
+                .help("Replace files that are there"),
+        )
+        .arg(
+            Arg::new(VERSION_ARG)
+                .long(VERSION_ARG)
+                .value_name("version")
+                .help("The first version (0.0.1 when omitted)"),
+        )
+        .arg(
+            Arg::new(CONFIG)
+                .long(CONFIG)
+                .action(ArgAction::SetTrue)
+                .help("Also write .versionator.yaml"),
+        )
 }

@@ -12,33 +12,33 @@ Feature: Breaking changes before 1.0.0
     And I create a git tag "v0.4.2"
 
   # Go: 1.0.0.
-  @changed
+  @changed @writepath
   Scenario: A breaking change at 0.4.2 bumps the minor
     When I create a commit with message "feat!: breaking change"
     And I run "versionator bump"
     Then the VERSION should have version "0.5.0"
 
   # Go: a feature bumps the minor (0.5.0).
-  @changed
+  @changed @writepath
   Scenario: A feature at 0.4.2 bumps the patch
     When I create a commit with message "feat: add new feature"
     And I run "versionator bump"
     Then the VERSION should have version "0.4.3"
 
-  @parity
+  @parity @writepath
   Scenario: A fix at 0.4.2 bumps the patch
     When I create a commit with message "fix: resolve bug"
     And I run "versionator bump"
     Then the VERSION should have version "0.4.3"
 
-  @parity
+  @parity @writepath
   Scenario: +semver:major at 0.4.2 forces 1.0.0
     When I create a commit with message "chore: stuff +semver:major"
     And I run "versionator bump"
     Then the VERSION should have version "1.0.0"
 
   # Go: no such key; a breaking change is always major.
-  @changed @assumed
+  @changed @assumed @writepath
   Scenario: Strict mode at 0.4.2 reads a breaking change as major
     Given a committed config file with:
       """
@@ -50,7 +50,7 @@ Feature: Breaking changes before 1.0.0
     And I run "versionator bump"
     Then the VERSION should have version "1.0.0"
 
-  @changed @assumed
+  @changed @assumed @writepath
   Scenario: Strict mode at 0.4.2 bumps the minor for a feature
     Given a committed config file with:
       """
@@ -62,7 +62,7 @@ Feature: Breaking changes before 1.0.0
     And I run "versionator bump"
     Then the VERSION should have version "0.5.0"
 
-  @parity
+  @parity @writepath
   Scenario: A breaking change at 1.4.2 bumps the major
     Given a VERSION file with version "1.4.2"
     And I create a git tag "v1.4.2"

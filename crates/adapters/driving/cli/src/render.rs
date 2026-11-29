@@ -71,6 +71,43 @@ pub struct TextAnswer {
     pub written: Option<String>,
 }
 
+/// What `set` wrote.
+#[derive(Serialize)]
+pub struct SetAnswer {
+    pub from: String,
+    pub to: String,
+    pub written: Vec<String>,
+}
+
+/// What `bump` did, or would do.
+#[derive(Serialize)]
+pub struct BumpAnswer {
+    pub from: String,
+    pub to: String,
+    pub changed: bool,
+    pub level: Option<String>,
+    pub because: Option<String>,
+    pub dry_run: bool,
+    pub written: Vec<String>,
+}
+
+/// What `release` made.
+#[derive(Serialize)]
+pub struct ReleaseAnswer {
+    pub tag: String,
+    pub branch: Option<String>,
+    pub already: bool,
+    pub committed: Vec<String>,
+    pub updated: usize,
+    pub pushed_to: Option<String>,
+}
+
+/// The files `init` wrote.
+#[derive(Serialize)]
+pub struct InitAnswer {
+    pub written: Vec<String>,
+}
+
 #[cfg(test)]
 #[path = "render.test.rs"]
 mod tests;

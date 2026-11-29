@@ -2,10 +2,10 @@
 
 use coded_diagnostic::Report;
 use versionator_commits::Pre1_0;
-use versionator_ports::{DirtyCounts, Settings};
+use versionator_ports::{DirtyCounts, Release, Settings, Update};
 use versionator_stamp::{Condition, HashLengths, Rule, Target, Template};
 
-use crate::schema::{ConfigV1, RuleV1};
+use crate::schema::{ConfigV1, ReleaseV1, RuleV1};
 use crate::Error;
 
 const DIRTY_COUNTS: &str = "all, tracked";
@@ -70,6 +70,44 @@ pub fn settings_of(config: ConfigV1, path: &str) -> Result<Settings, Error> {
         template,
         custom: config.custom.into_iter().collect(),
         pre_1_0,
+        updates: config
+            .updates
+            .into_iter()
+            .map(|update| Update {
+                file: update.file,
+                path: update.path,
+                template: update.template,
+                format: update.format,
+            })
+            .collect(),
+        release: release_of(config.release, path)?,
+    })
+}
+
+const BRANCH: &str = "create, none";
+
+fn release_of(release: ReleaseV1, path: &str) -> Result<Release, Error> {
+    let defaults = Release::default();
+    let branch = match release.branch.as_deref() {
+        None | Some("create") => true,
+        Some("none") => false,
+        Some(word) => {
+            return Err(Error::InvalidValue {
+                path: path.to_string(),
+                key: "release.branch",
+                value: word.to_string(),
+                allowed: BRANCH,
+            })
+        }
+    };
+    Ok(Release {
+        branch,
+        branch_prefix: release.branch_prefix.unwrap_or(defaults.branch_prefix),
+        tag_template: release.tag_template.unwrap_or(defaults.tag_template),
+        branch_template: release.branch_template.unwrap_or(defaults.branch_template),
+        message_template: release
+            .message_template
+            .unwrap_or(defaults.message_template),
     })
 }
 

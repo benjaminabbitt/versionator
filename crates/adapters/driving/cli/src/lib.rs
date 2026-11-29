@@ -4,6 +4,7 @@
 mod command;
 mod error;
 mod handle;
+mod handle_write;
 mod render;
 
 use std::ffi::OsString;
@@ -97,6 +98,10 @@ fn dispatch(
             },
             _ => return say_help(command(context.version), out),
         },
+        Some(("set", leaf)) => run_with(leaf).set(out, err),
+        Some(("bump", leaf)) => run_with(leaf).bump(out, err),
+        Some(("release", leaf)) => run_with(leaf).release(out, err),
+        Some(("init", leaf)) => run_with(leaf).init(out),
         Some(("config", config)) => match config.subcommand() {
             Some(("vars", leaf)) => run_with(leaf).vars(out, err),
             _ => return say_help(command(context.version), out),

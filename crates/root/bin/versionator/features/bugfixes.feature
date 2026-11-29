@@ -12,7 +12,7 @@ Feature: The five known Go bugs, fixed
 
   # Go: bump adds its level to the VERSION file's current value, so a second
   # run counts the same commits again and the version climbs (1.2.0).
-  @bugfix
+  @bugfix @writepath
   Scenario: Running bump twice over the same commits bumps once
     When I create a commit with message "feat: add new feature"
     And I run "versionator bump"
@@ -21,7 +21,7 @@ Feature: The five known Go bugs, fixed
 
   # Go: release --force is accepted and then ignored; creating the tag fails
   # with "tag already exists", so the tag cannot be moved.
-  @bugfix
+  @bugfix @writepath
   Scenario: release --force moves an existing tag to HEAD
     When I create a commit with message "chore: another commit"
     And I run "versionator release --no-branch --force"
@@ -30,7 +30,7 @@ Feature: The five known Go bugs, fixed
 
   # Go: any tag counts as the last tag, so the deploy marker hides the
   # feature commit before it and the bump is a patch (1.0.1).
-  @bugfix
+  @bugfix @writepath
   Scenario: A tag that is not a version is not the last release
     When I create a commit with message "feat: new feature"
     And I create a git tag "deploy-1"
@@ -40,7 +40,7 @@ Feature: The five known Go bugs, fixed
 
   # Go: output version leaves the pre-release and metadata out of a template
   # that output emit renders in full (1.2.3 against 1.2.3-rc.1+b.5).
-  @bugfix @readpath
+  @bugfix @readpath @writepath
   Scenario: output version and output emit render a template alike
     Given a file "VERSION" with content "v1.2.3-rc.1+b.5"
     And a committed config file with:

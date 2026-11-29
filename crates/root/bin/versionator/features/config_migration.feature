@@ -15,7 +15,7 @@ Feature: The Go configuration is read as generation 0
       """
     And I create a git tag "v1.2.3"
 
-  @new @readpath
+  @new @readpath @writepath
   Scenario: A pre-release template becomes a rule with the new placeholders
     Given a committed config file with:
       """
@@ -27,7 +27,7 @@ Feature: The Go configuration is read as generation 0
     When I run "versionator output version"
     Then the output should match pattern "^v1\.2\.4-dev\.2\.alpha-2\+g[0-9a-f]{7}$"
 
-  @new @readpath
+  @new @readpath @writepath
   Scenario: A template naming what a rule cannot hold keeps the rest and warns
     Given a committed config file with:
       """
@@ -40,7 +40,7 @@ Feature: The Go configuration is read as generation 0
     Then the output should match pattern "^v1\.2\.4-dev\.2\.x--[0-9a-f]{7}\+g[0-9a-f]{7}$"
     And the error output should contain "CommitAuthor"
 
-  @new @readpath
+  @new @readpath @writepath
   Scenario: The stable keys are dropped with a warning that names the one model
     Given a committed config file with:
       """
@@ -53,7 +53,7 @@ Feature: The Go configuration is read as generation 0
     And the error output should contain "prerelease.stable"
     And the error output should contain "VERSION file holds the declared pre-release"
 
-  @new @readpath
+  @new @readpath @writepath
   Scenario: Branch versioning becomes a rule that matches off the main branches
     Given a committed config file with:
       """
@@ -69,7 +69,7 @@ Feature: The Go configuration is read as generation 0
     Then the output should match pattern "^v1\.2\.4-dev\.2\.feature-x-2\+g[0-9a-f]{7}$"
     And the error output should contain "branchVersioning.mode"
 
-  @new @readpath
+  @new @readpath @writepath
   Scenario: Branch versioning leaves a main branch alone
     Given a committed config file with:
       """
@@ -81,7 +81,7 @@ Feature: The Go configuration is read as generation 0
     When I run "versionator output version"
     Then the output should match pattern "^v1\.2\.4-dev\.2\+g[0-9a-f]{7}$"
 
-  @new @readpath
+  @new @readpath @writepath
   Scenario: A key no generation knows is named
     Given a committed config file with:
       """
@@ -93,7 +93,7 @@ Feature: The Go configuration is read as generation 0
     Then the exit code should be 0
     And the error output should contain "futureThing"
 
-  @new @readpath
+  @new @readpath @writepath
   Scenario: Updates and the release block survive the migration unread
     Given a committed config file with:
       """

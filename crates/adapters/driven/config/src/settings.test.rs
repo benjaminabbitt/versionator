@@ -163,3 +163,53 @@ fn test_a_placeholder_that_names_nothing_is_the_stamps_refusal() {
         Error::Settings { .. }
     ));
 }
+
+#[test]
+fn test_release_branch_is_create_or_none_and_the_templates_default_to_the_gos() {
+    let mut config = empty();
+    config.release.branch = Some("none".to_string());
+    config.release.tag_template = Some("t-{{MajorMinorPatch}}".to_string());
+    let release = settings(config).unwrap().release;
+    assert!(!release.branch);
+    assert_eq!(release.tag_template, "t-{{MajorMinorPatch}}");
+    assert_eq!(release.branch_prefix, "release/");
+    assert_eq!(release.branch_template, "{{BranchPrefix}}{{Tag}}");
+    assert!(settings(empty()).unwrap().release.branch);
+}
+
+#[test]
+fn test_a_release_branch_that_is_neither_create_nor_none_is_refused() {
+    let mut config = empty();
+    config.release.branch = Some("always".to_string());
+    assert!(matches!(
+        settings(config).unwrap_err(),
+        Error::InvalidValue {
+            key: "release.branch",
+            ..
+        }
+    ));
+}
+
+#[test]
+fn test_updates_are_carried_into_the_settings_in_order() {
+    let mut config = empty();
+    config.updates = vec![
+        crate::schema::UpdateV1 {
+            file: "a.json".to_string(),
+            path: "version".to_string(),
+            template: "{{Major}}".to_string(),
+            format: Some("json".to_string()),
+        },
+        crate::schema::UpdateV1 {
+            file: "b.toml".to_string(),
+            path: "package.version".to_string(),
+            template: "{{Minor}}".to_string(),
+            format: None,
+        },
+    ];
+    let updates = settings(config).unwrap().updates;
+    assert_eq!(updates.len(), 2);
+    assert_eq!(updates[0].file, "a.json");
+    assert_eq!(updates[0].format.as_deref(), Some("json"));
+    assert_eq!(updates[1].path, "package.version");
+}

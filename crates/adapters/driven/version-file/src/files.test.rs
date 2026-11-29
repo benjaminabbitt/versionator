@@ -120,3 +120,12 @@ fn test_a_file_that_cannot_be_written_is_a_failure_naming_it() {
         .unwrap_err();
     assert_eq!(error.cause.code(), "versionator-version-file-write-failed");
 }
+
+#[test]
+fn test_a_file_that_is_there_exists_and_one_that_is_not_does_not() {
+    let fs = Rooted::temp().unwrap();
+    put(&fs, "/p/a", "x");
+    let files = TextFile::new(&fs);
+    assert!(files.exists(Path::new("/p/a")).unwrap());
+    assert!(!files.exists(Path::new("/p/b")).unwrap());
+}

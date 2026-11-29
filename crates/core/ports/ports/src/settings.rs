@@ -42,6 +42,43 @@ pub struct Settings {
     /// `custom`: variables of the user's, in the file's order.
     pub custom: Vec<(String, String)>,
     pub pre_1_0: Pre1_0,
+    /// `updates`: the fields the version is written into besides VERSION.
+    pub updates: Vec<Update>,
+    pub release: Release,
+}
+
+/// One field of a file the version is written into.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Update {
+    pub file: String,
+    pub path: String,
+    /// A Mustache template of the version.
+    pub template: String,
+    pub format: Option<String>,
+}
+
+/// `release`: what a release makes and what it calls them.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Release {
+    /// A release branch is made.
+    pub branch: bool,
+    pub branch_prefix: String,
+    pub tag_template: String,
+    pub branch_template: String,
+    pub message_template: String,
+}
+
+impl Default for Release {
+    fn default() -> Release {
+        Release {
+            branch: true,
+            branch_prefix: "release/".to_string(),
+            tag_template: "{{Prefix}}{{MajorMinorPatch}}{{PreReleaseWithDash}}".to_string(),
+            branch_template: "{{BranchPrefix}}{{Tag}}".to_string(),
+            message_template:
+                "Release {{MajorMinorPatch}}{{PreReleaseWithDash}}{{MetadataWithPlus}}".to_string(),
+        }
+    }
 }
 
 /// A configuration as loaded.

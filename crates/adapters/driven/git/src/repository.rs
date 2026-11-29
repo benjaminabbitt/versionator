@@ -27,7 +27,7 @@ fn lines(text: &str) -> Vec<String> {
 }
 
 impl Git {
-    fn toplevel(&self, dir: &Path) -> Result<Option<PathBuf>, Error> {
+    pub(crate) fn toplevel(&self, dir: &Path) -> Result<Option<PathBuf>, Error> {
         Ok(self
             .probe(dir, &["rev-parse", "--show-toplevel"])?
             .ok()

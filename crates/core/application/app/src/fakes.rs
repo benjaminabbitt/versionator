@@ -26,6 +26,14 @@ pub struct World {
     pub queried: RefCell<Vec<(String, DirtyCounts, Option<String>)>>,
     pub delivered: RefCell<Vec<(Provider, usize)>>,
     pub now: UtcDateTime,
+    pub changes: Vec<PathBuf>,
+    pub messages: Vec<String>,
+    pub head: String,
+    pub tags: RefCell<BTreeMap<String, String>>,
+    pub branches: RefCell<BTreeMap<String, String>>,
+    /// What was asked of the publisher, in order.
+    pub calls: RefCell<Vec<String>>,
+    pub push_fails: bool,
 }
 
 pub fn snapshot(on_tag: bool, dirty: bool, commits_since: u64) -> Snapshot {
@@ -83,6 +91,13 @@ impl World {
             queried: RefCell::new(Vec::new()),
             delivered: RefCell::new(Vec::new()),
             now: UtcDateTime::new(2026, 11, 27, 14, 30, 0).unwrap(),
+            changes: Vec::new(),
+            messages: Vec::new(),
+            head: HASH.to_string(),
+            tags: RefCell::new(BTreeMap::new()),
+            branches: RefCell::new(BTreeMap::new()),
+            calls: RefCell::new(Vec::new()),
+            push_fails: false,
         }
     }
 
@@ -96,6 +111,9 @@ impl World {
                 text_files: self,
                 config: self,
                 ci: self,
+                history: self,
+                publisher: self,
+                updates: self,
             },
             cwd,
         )
@@ -154,6 +172,10 @@ impl VersionFiles for World {
 }
 
 impl TextFiles for World {
+    fn exists(&self, path: &Path) -> PortResult<bool> {
+        Ok(self.files.borrow().contains_key(path))
+    }
+
     fn read(&self, path: &Path) -> PortResult<String> {
         self.files.borrow().get(path).cloned().ok_or_else(|| {
             PortError::failed(Report::new("fake-missing").arg("path", path.display().to_string()))
@@ -182,5 +204,122 @@ impl CiOutput for World {
     fn deliver(&self, provider: Provider, vars: &BTreeMap<String, String>) -> PortResult<String> {
         self.delivered.borrow_mut().push((provider, vars.len()));
         Ok(provider.format(vars))
+    }
+}
+
+impl History for World {
+    fn changes(&self, _dir: &Path, _dirty: DirtyCounts) -> PortResult<Vec<PathBuf>> {
+        Ok(self.changes.clone())
+    }
+
+    fn messages_since(&self, _dir: &Path, tag: Option<&str>) -> PortResult<Vec<String>> {
+        self.calls
+            .borrow_mut()
+            .push(format!("messages-since {tag:?}"));
+        Ok(self.messages.clone())
+    }
+
+    fn head(&self, _dir: &Path) -> PortResult<String> {
+        Ok(self.head.clone())
+    }
+
+    fn tag_target(&self, _dir: &Path, name: &str) -> PortResult<Option<String>> {
+        Ok(self.tags.borrow().get(name).cloned())
+    }
+
+    fn branch_target(&self, _dir: &Path, name: &str) -> PortResult<Option<String>> {
+        Ok(self.branches.borrow().get(name).cloned())
+    }
+
+    fn is_valid_name(&self, _dir: &Path, _kind: RefKind, name: &str) -> PortResult<bool> {
+        Ok(!name.contains(' '))
+    }
+}
+
+impl Publisher for World {
+    fn commit(&self, _dir: &Path, paths: &[PathBuf], message: &str) -> PortResult<String> {
+        let names: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
+        self.calls
+            .borrow_mut()
+            .push(format!("commit {} {message}", names.join(",")));
+        Ok(self.head.clone())
+    }
+
+    fn tag(&self, _dir: &Path, name: &str, message: &str, force: bool) -> PortResult<()> {
+        self.calls
+            .borrow_mut()
+            .push(format!("tag {name} {message} force={force}"));
+        self.tags
+            .borrow_mut()
+            .insert(name.to_string(), self.head.clone());
+        Ok(())
+    }
+
+    fn branch(&self, _dir: &Path, name: &str, force: bool) -> PortResult<()> {
+        self.calls
+            .borrow_mut()
+            .push(format!("branch {name} force={force}"));
+        self.branches
+            .borrow_mut()
+            .insert(name.to_string(), self.head.clone());
+        Ok(())
+    }
+
+    fn delete(&self, _dir: &Path, tags: &[String], branches: &[String]) -> PortResult<()> {
+        self.calls
+            .borrow_mut()
+            .push(format!("delete {tags:?} {branches:?}"));
+        for tag in tags {
+            self.tags.borrow_mut().remove(tag);
+        }
+        for branch in branches {
+            self.branches.borrow_mut().remove(branch);
+        }
+        Ok(())
+    }
+
+    fn push(
+        &self,
+        _dir: &Path,
+        remote: &str,
+        tags: &[String],
+        branches: &[String],
+        force: bool,
+    ) -> PortResult<()> {
+        self.calls
+            .borrow_mut()
+            .push(format!("push {remote} {tags:?} {branches:?} force={force}"));
+        if self.push_fails {
+            return Err(PortError::failed(Report::new("fake-push-refused")));
+        }
+        Ok(())
+    }
+}
+
+impl FileUpdates for World {
+    /// Each update is the field's new value as the whole file: a file that
+    /// is not there is the refusal the real port gives.
+    fn plan(&self, requests: &[UpdateRequest]) -> PortResult<Vec<Rewrite>> {
+        requests
+            .iter()
+            .map(|request| {
+                let before = self
+                    .files
+                    .borrow()
+                    .get(&request.file)
+                    .cloned()
+                    .ok_or_else(|| {
+                        PortError::declined(
+                            Report::new("fake-file-not-found")
+                                .arg("file", request.file.display().to_string()),
+                        )
+                    })?;
+                Ok(Rewrite {
+                    file: request.file.clone(),
+                    before,
+                    after: format!("{}={}", request.path, request.value),
+                })
+            })
+            .collect()
     }
 }

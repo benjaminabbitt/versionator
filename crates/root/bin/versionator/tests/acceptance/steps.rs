@@ -317,6 +317,57 @@ step!(
 );
 
 step!(
+    r#"^a bare remote "([^"]*)"$"#,
+    fn a_bare_remote(world: &mut VersionatorWorld, name: String) {
+        let remote = file_system::Rooted::temp().map_err(|e| format!("a remote: {e}"))?;
+        let path = remote.root().display().to_string();
+        world.git(&["init", "--quiet", "--bare", "--initial-branch=main", &path])?;
+        world.git(&["remote", "add", &name, &path])?;
+        world.remote = Some(remote);
+        Ok(())
+    }
+);
+
+step!(
+    r#"^the remote should have the tag "([^"]*)"$"#,
+    fn the_remote_should_have_the_tag(world: &mut VersionatorWorld, tag: String) {
+        let listed = remote_refs(world, &["tag", "-l"])?;
+        let holds = listed.lines().any(|line| line == tag);
+        world.expect(holds, || format!("remote tags {listed:?} lack {tag:?}"))
+    }
+);
+
+step!(
+    r#"^the remote should have the branch "([^"]*)"$"#,
+    fn the_remote_should_have_the_branch(world: &mut VersionatorWorld, branch: String) {
+        let listed = remote_refs(world, &["branch", "--format=%(refname:short)"])?;
+        let holds = listed.lines().any(|line| line == branch);
+        world.expect(holds, || {
+            format!("remote branches {listed:?} lack {branch:?}")
+        })
+    }
+);
+
+step!(
+    r#"^the remote should have no tags$"#,
+    fn the_remote_should_have_no_tags(world: &mut VersionatorWorld) {
+        let listed = remote_refs(world, &["tag", "-l"])?;
+        world.expect(listed.trim().is_empty(), || {
+            format!("remote tags: {listed:?}")
+        })
+    }
+);
+
+/// What `git <args>` says in the remote repository.
+fn remote_refs(world: &VersionatorWorld, args: &[&str]) -> Result<String, String> {
+    let remote = world.remote.as_ref().ok_or("no remote was made")?;
+    let dir = remote.root().display().to_string();
+    let mut words = vec!["--git-dir", dir.as_str()];
+    words.extend_from_slice(args);
+    world.git(&words)
+}
+
+step!(
     r#"^the history is cut to the last commit$"#,
     fn the_history_is_cut(world: &mut VersionatorWorld) {
         let head = world.git(&["rev-parse", "HEAD"])?;
@@ -515,9 +566,18 @@ step!(
 step!(
     r#"^a git tag "([^"]*)" should exist$"#,
     fn a_git_tag_should_exist(world: &mut VersionatorWorld, tag: String) {
-        let listed = observed!(world, world.git(&["tag", "-l", &tag]));
+        let listed = observed!(world, world.git(&["tag", "-l", "--", &tag]));
         let holds = listed.trim() == tag;
         world.expect(holds, || format!("tag {tag:?} does not exist"))
+    }
+);
+
+step!(
+    r#"^a git tag "([^"]*)" should not exist$"#,
+    fn a_git_tag_should_not_exist(world: &mut VersionatorWorld, tag: String) {
+        let listed = observed!(world, world.git(&["tag", "-l", "--", &tag]));
+        let holds = listed.trim() != tag;
+        world.expect(holds, || format!("tag {tag:?} exists but should not"))
     }
 );
 

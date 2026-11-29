@@ -7,7 +7,7 @@ Feature: End-to-End Integration
     Given a clean git repository
     And versionator is installed
 
-  @parity
+  @parity @writepath
   Scenario: Complete release workflow
     Given a VERSION file with prefix "v" and version "1.0.0"
     And a committed file "README.md" with content "# My Project"
@@ -17,7 +17,7 @@ Feature: End-to-End Integration
     And a git branch "release/v1.0.1" should exist
     And the VERSION should have version "1.0.1"
 
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Version injection for Python project
     Given a VERSION file with version "1.2.3"
     And a committed file "mypackage/__init__.py" with content "# placeholder"
@@ -26,7 +26,7 @@ Feature: End-to-End Integration
     When I run "versionator output emit python --output mypackage/_version.py"
     Then the file "mypackage/_version.py" should contain '__version__ = "1.2.3"'
 
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Version injection for Go project
     Given a VERSION file with version "0.5.0"
     And I commit the VERSION changes
@@ -34,7 +34,7 @@ Feature: End-to-End Integration
     When I run "versionator output emit go --output version_info.go"
     Then the file "version_info.go" should contain 'Version     = "0.5.0"'
 
-  @parity
+  @parity @writepath
   Scenario: Pre-release workflow
     Given a VERSION file with prefix "v", version "2.0.0" and prerelease "beta"
     And a committed file "README.md" with content "# Beta Release"
@@ -42,26 +42,26 @@ Feature: End-to-End Integration
     Then a git tag "v2.0.0-beta" should exist
 
   # note: the --metadata flag is gone; the template alone renders
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Build metadata workflow
     Given a VERSION file with prefix "v" and version "1.0.0"
     And a committed file "README.md" with content "# Initial commit"
     When I run "versionator output version -t '{{MajorMinorPatch}}+{{ShortHash}}'"
     Then the output should match pattern "1.0.0\+[a-f0-9]{7}"
 
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Custom variables in template
     Given a VERSION file with version "1.0.0" and custom variable "BuildEnv" set to "production"
     When I run "versionator output version -t '{{MajorMinorPatch}}-{{BuildEnv}}'"
     Then the output should be "1.0.0-production"
 
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Override custom variables via CLI
     Given a VERSION file with version "1.0.0" and custom variable "Env" set to "dev"
     When I run "versionator output version -t '{{MajorMinorPatch}}-{{Env}}' --set Env=staging"
     Then the output should be "1.0.0-staging"
 
-  @parity @slow
+  @parity @slow @writepath
   Scenario: Multi-commit release cycle
     Given a VERSION file with prefix "v" and version "1.0.0"
     And a committed file "file1.txt" with content "Initial"

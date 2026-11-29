@@ -12,7 +12,7 @@ Feature: Error Handling
     When I run "versionator unknown"
     Then the exit code should not be 0
 
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Invalid emit format
     Given a VERSION file with version "1.0.0"
     When I run "versionator output emit invalid-format"
@@ -26,26 +26,26 @@ Feature: Error Handling
     Then the exit code should not be 0
 
   # Version boundary errors
-  @parity
+  @parity @writepath
   Scenario: Decrement major below zero
     Given a VERSION file with version "0.5.0"
     When I run "versionator bump major decrement"
     Then the exit code should not be 0
 
-  @parity
+  @parity @writepath
   Scenario: Decrement minor below zero
     Given a VERSION file with version "1.0.5"
     When I run "versionator bump minor decrement"
     Then the exit code should not be 0
 
-  @parity
+  @parity @writepath
   Scenario: Decrement patch below zero
     Given a VERSION file with version "1.5.0"
     When I run "versionator bump patch decrement"
     Then the exit code should not be 0
 
   # Git/VCS errors
-  @parity
+  @parity @writepath
   Scenario: Release command outside git repository
     Given a VERSION file with version "1.0.0"
     # Note: Background creates git repo, we need to test outside it
@@ -53,7 +53,7 @@ Feature: Error Handling
     When I run "versionator release"
     Then the exit code should be 0
 
-  @parity
+  @parity @writepath
   Scenario: Release with dirty working directory (other files dirty)
     Given a VERSION file with version "1.0.0"
     And a committed file "README.md" with content "initial"
@@ -77,13 +77,13 @@ Feature: Error Handling
     Then the exit code should be 0
 
   # Template errors
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Invalid template syntax
     Given a VERSION file with version "1.0.0"
     When I run "versionator output version -t '{{InvalidUnclosed'"
     Then the exit code should not be 0
 
-  @parity @readpath
+  @parity @readpath @writepath
   Scenario: Template file not found
     Given a VERSION file with version "1.0.0"
     When I run "versionator output emit --template-file nonexistent.tmpl"
