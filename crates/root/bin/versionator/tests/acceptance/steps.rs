@@ -297,6 +297,18 @@ step!(
 );
 
 step!(
+    r#"^I create a commit with message:$"#,
+    fn i_create_a_commit_with_a_doc_string(world: &mut VersionatorWorld, step: &Step) {
+        let message = docstring(step)?.to_string();
+        let file = format!("commit_{}.txt", message.len());
+        world.write(&file, &message)?;
+        world.git(&["add", &file])?;
+        world.git(&["commit", "-m", &message])?;
+        Ok(())
+    }
+);
+
+step!(
     r#"^I create a git tag "([^"]*)"$"#,
     fn i_create_a_git_tag(world: &mut VersionatorWorld, tag: String) {
         world.git(&["tag", &tag])?;

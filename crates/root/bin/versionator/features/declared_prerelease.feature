@@ -33,4 +33,4 @@ Feature: A declared pre-release comes first
     Given I create 3 commits with message prefix "chore:"
     And a file "scratch.txt" with content "untracked"
     When I run "versionator output version"
-    Then the output should match pattern "^v1\.3\.0-rc\.1\.g[0-9a-f]{7}\.\d{8}T\d{6}\+dirty$"
+    Then the output should match pattern "^v1\.3\.0-rc\.1\.g[0-9a-f]{7}\.\d{8}T\d{6}Z\+dirty$"

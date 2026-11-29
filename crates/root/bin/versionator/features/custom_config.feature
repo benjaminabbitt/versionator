@@ -65,22 +65,25 @@ Feature: Custom Variables and Configuration
     And the file ".versionator.yaml" should contain "prefix:"
 
   # Vars command
-  @parity
+  # changed: the variables are snake_case (the old names are aliases)
+  @changed @assumed
   Scenario: Show template variables
     When I run "versionator config vars"
     Then the exit code should be 0
-    And the output should contain "Major"
-    And the output should contain "Minor"
-    And the output should contain "Patch"
+    And the output should contain "major"
+    And the output should contain "minor"
+    And the output should contain "patch"
 
-  @parity
+  # changed: the variables are snake_case (the old names are aliases)
+  @changed @assumed
   Scenario: Vars shows VCS info
     When I run "versionator config vars"
-    Then the output should contain "ShortHash"
-    And the output should contain "BranchName"
+    Then the output should contain "short_hash"
+    And the output should contain "branch_name"
 
-  @parity
+  # changed: the variables are snake_case (the old names are aliases)
+  @changed @assumed
   Scenario: Vars shows build timestamps
     When I run "versionator config vars"
-    Then the output should contain "BuildDateTimeUTC"
-    And the output should contain "BuildYear"
+    Then the output should contain "build.date_time_utc"
+    And the output should contain "build.year"

@@ -28,15 +28,15 @@ scenario's end).
 
 | Tag | Meaning | Scenarios |
 |---|---|---|
-| `@parity` | Same behaviour as the Go build; passes against it. | 136 |
-| `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 67 (48 rewritten from Go, 19 written new) |
-| `@bugfix` | One of the five known Go bugs; expected to fail against the Go build. | 5 |
-| `@new` | Behaviour the Go build does not have. | 21 |
+| `@parity` | Same behaviour as the Go build; passes against it. | 133 |
+| `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 72 (53 rewritten from Go, 19 written new) |
+| `@bugfix` | One of the five known Go bugs; expected to fail against the Go build. | 10 |
+| `@new` | Behaviour the Go build does not have. | 29 |
 | `@smoke` | The harness's own check that it is wired to a binary. | 1 |
-| `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 28 |
+| `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 35 |
 | `@slow` | Slow in the Go suite; kept. | 1 |
 
-Go scenarios: 133 ported, 48 changed, 18 dropped (199). No scenario is
+Go scenarios: 128 ported, 53 changed, 18 dropped (199). No scenario is
 `@undecided`: the five open decisions are settled and recorded below.
 
 Seven Go scenarios never ran in the Go suite: a step's quoted text held
@@ -94,8 +94,12 @@ implemented yet.
 | `init hook [--uninstall]` | no init hook; the word is refused (48) | settled |
 | `--ignore-untracked` | unchanged | assumed |
 | `--log-format` | gone with the logger; `support schema` lists `format` and `detailed-exitcode` as global flags | assumed |
-| no stamp | `output version` prints the stamp (`--format json` adds its parts: core, prerelease, on_tag, dirty, hash, latest_tag, commits_since; key names assumed): `v1.2.3` on a clean tag; `v1.2.4-dev.5.gabc1234`; a dirty tree appends `.<datetime>` and `+dirty`; on a tag and dirty, `v1.2.4-dev.0.g<hash>.<datetime>+dirty`; after a declared pre-release `v1.3.0-rc.1.gabc1234` | settled |
-| template variables are PascalCase (`{{MajorMinorPatch}}`); an unknown one renders empty | snake_case, dotted for groups (`{{major_minor_patch}}`, `{{commit.author}}`, `{{build.date_utc}}`); the old names render with a deprecation warning; an unknown name is an error | settled (the new names assumed: one per old name, groups `commit.*` and `build.*`) |
+| no stamp | `output version` prints the stamp (`--format json` adds its parts: core, prerelease, on_tag, dirty, hash, latest_tag, commits_since; key names assumed): `v1.2.3` on a clean tag; `v1.2.4-dev.5.gabc1234`; a dirty tree appends `.<datetime>` (`20261127T143000Z`, the instant in ISO 8601 basic form: a `:` cannot be in an identifier) and `+dirty`; on a tag and dirty, `v1.2.4-dev.0.g<hash>.<datetime>Z+dirty`; after a declared pre-release `v1.3.0-rc.1.gabc1234`; VERSION ahead of the latest tag is its own target (`v1.3.0-dev.5.gabc1234`), not ahead of it the tag's next patch with a warning; no release tag, no dev part (`v0.1.0-gabc1234`) | settled |
+| template variables are PascalCase (`{{MajorMinorPatch}}`); an unknown one renders empty | snake_case, dotted for groups (`{{major_minor_patch}}`, `{{commit.author}}`, `{{build.date_utc}}`); the old names render with a deprecation warning; an unknown name is an error; values are rendered raw (no HTML escaping); every datetime is RFC 3339, so `date_time_dirty` and the compact datetimes are gone | settled (the new names assumed: one per old name, groups `commit.*` and `build.*`) |
+| `{{x}}` is HTML-escaped; `metadata.git.hashLength` and `VERSIONATOR_HASH_LENGTH` set the hash length | `git.hash.short_length` (default 7) and a medium length; the old key migrates onto it and the variable is dropped | settled (the key spelling assumed; the config is wired later) |
+| a `BREAKING CHANGE:` footer counts only under a conventional header; `+semver:major` matches by prefix | the footer counts on any message; a marker is a whole word | settled (`@bugfix`) |
+| the lexer refuses `1.0.0-vendor`, pseudo-versions and `1.0.0+5-x` | accepted (valid SemVer); `1.0.*` still refused | settled (`@bugfix`) |
+| a prefixed VERSION keeps its prefix | with no configured prefix it renders bare, with a warning and the fix that rewrites VERSION bare | settled |
 | the dirty rule | a metadata rule in the stamp template; removing it drops `+dirty` (`stamp.metadata: []` assumed); JSON always carries `dirty` | rule settled; its spelling assumed |
 | `output version\|emit`, `config custom\|vars\|prefix`, `init`, `support schema\|completion`, `release`, `bump` and its levels | unchanged | assumed |
 
@@ -137,7 +141,7 @@ VERSION and a fix.
 | cli_schema.feature | Schema includes version command | @parity @assumed | ported | |
 | cli_schema.feature | Schema includes global flags | @changed @assumed | changed | the global flags are --format and --detailed-exitcode; --log-format is gone with the logger |
 | cli_schema.feature | Schema includes subcommands | @parity @assumed | ported | |
-| cli_schema.feature | Schema includes template variables | @parity @assumed | ported | |
+| cli_schema.feature | Schema includes template variables | @changed @assumed | changed | the variables are snake_case (the old names are aliases) |
 | cli_schema.feature | Write schema to file | @parity @assumed | ported | |
 | custom_config.feature | Set custom variable | @parity | ported | |
 | custom_config.feature | Get custom variable | @parity | ported | |
@@ -148,12 +152,12 @@ VERSION and a fix.
 | custom_config.feature | Multiple --set flags | @parity | ported | |
 | custom_config.feature | Init with force overwrites VERSION file | @parity | ported | |
 | custom_config.feature | Init with config creates config file | @parity | ported | |
-| custom_config.feature | Show template variables | @parity | ported | |
-| custom_config.feature | Vars shows VCS info | @parity | ported | |
-| custom_config.feature | Vars shows build timestamps | @parity | ported | |
+| custom_config.feature | Show template variables | @changed @assumed | changed | the variables are snake_case (the old names are aliases) |
+| custom_config.feature | Vars shows VCS info | @changed @assumed | changed | the variables are snake_case (the old names are aliases) |
+| custom_config.feature | Vars shows build timestamps | @changed @assumed | changed | the variables are snake_case (the old names are aliases) |
 | dirty_tracking.feature | By default an untracked file makes the tree dirty | @parity | ported | |
-| dirty_tracking.feature | dirty.ignoreUntracked leaves untracked files out | @changed | changed | dirty.ignoreUntracked: true is dirty.counts: tracked |
-| dirty_tracking.feature | --ignore-untracked leaves untracked files out without config | @parity @assumed | ported | --ignore-untracked kept as the Go flag name (assumed) |
+| dirty_tracking.feature | dirty.ignoreUntracked leaves untracked files out | @changed | changed | dirty.ignoreUntracked: true is dirty.counts: tracked; date_time_dirty is gone: there is one datetime form |
+| dirty_tracking.feature | --ignore-untracked leaves untracked files out without config | @changed @assumed | changed | --ignore-untracked kept as the Go flag name (assumed); date_time_dirty is gone: there is one datetime form |
 | dirty_tracking.feature | A modified tracked file is still dirty | @parity @assumed | ported | --ignore-untracked kept as the Go flag name (assumed) |
 | dirty_tracking.feature | A staged file is still dirty | @parity @assumed | ported | --ignore-untracked kept as the Go flag name (assumed) |
 | error_handling.feature | Unknown command | @parity | ported | |
@@ -346,4 +350,19 @@ VERSION and a fix.
 | bump_pre_1_0.feature | Strict mode at 0.4.2 reads a breaking change as major | @changed @assumed |
 | bump_pre_1_0.feature | Strict mode at 0.4.2 bumps the minor for a feature | @changed @assumed |
 | bump_pre_1_0.feature | A breaking change at 1.4.2 bumps the major | @parity |
+| commit_forms.feature | A BREAKING CHANGE footer counts on any message | @bugfix |
+| commit_forms.feature | +semver:majority is not a marker | @bugfix |
+| commit_forms.feature | An explicit marker wins over a footer | @parity |
+| version_forms.feature | set accepts a pre-release identifier that starts with v | @bugfix |
+| version_forms.feature | set accepts a Go pseudo-version | @bugfix |
+| version_forms.feature | set accepts metadata of digits and a dash | @bugfix |
+| version_forms.feature | set refuses a wildcard | @parity |
+| stamp_placement.feature | With no release tag the stamp has no dev part | @new |
+| stamp_placement.feature | A dirty tree with no release tag adds the datetime and the dirty marker | @new |
+| stamp_placement.feature | A tag that is not a version is no release tag | @new |
+| stamp_placement.feature | A VERSION ahead of the latest tag is its own target | @new |
+| stamp_placement.feature | A VERSION not ahead of the latest tag targets the tag's next patch and warns | @new @assumed |
+| stamp_placement.feature | A prefixed VERSION with no configured prefix renders bare and offers the fix | @new @assumed |
+| stamp_placement.feature | The short hash length is configurable | @new @assumed |
+| stamp_placement.feature | The old hashLength key migrates onto it | @new @assumed |
 | smoke.feature | The binary reports its version | @smoke |

@@ -32,14 +32,15 @@ Feature: CLI Schema Generation
     And the output should contain "\"subcommands\":"
     And the output should contain "\"name\": \"increment\""
 
-  @parity @assumed
+  # changed: the variables are snake_case (the old names are aliases)
+  @changed @assumed
   Scenario: Schema includes template variables
     When I run "versionator support schema"
     Then the exit code should be 0
     And the output should contain "\"versionComponents\":"
-    And the output should contain "\"Major\""
+    And the output should contain "\"major\""
     And the output should contain "\"vcs\":"
-    And the output should contain "\"ShortHash\""
+    And the output should contain "\"short_hash\""
 
   @parity @assumed
   Scenario: Write schema to file

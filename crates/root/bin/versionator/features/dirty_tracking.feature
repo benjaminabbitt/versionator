@@ -16,7 +16,7 @@ Feature: Tracked-only dirtiness
     Then the exit code should be 0
     And the output should be "[1|dirty]"
 
-  # changed: dirty.ignoreUntracked: true is dirty.counts: tracked
+  # changed: dirty.ignoreUntracked: true is dirty.counts: tracked; date_time_dirty is gone: there is one datetime form
   @changed
   Scenario: dirty.ignoreUntracked leaves untracked files out
     Given a config file with:
@@ -27,17 +27,17 @@ Feature: Tracked-only dirtiness
         counts: tracked
       """
     And a file "scratch.txt" with content "untracked"
-    When I run "versionator output version -t '[{{UncommittedChanges}}|{{Dirty}}|{{DateTimeDirty}}]'"
+    When I run "versionator output version -t '[{{UncommittedChanges}}|{{Dirty}}]'"
     Then the exit code should be 0
-    And the output should be "[0||]"
+    And the output should be "[0|]"
 
-  # note: --ignore-untracked kept as the Go flag name (assumed)
-  @parity @assumed
+  # changed: --ignore-untracked kept as the Go flag name (assumed); date_time_dirty is gone: there is one datetime form
+  @changed @assumed
   Scenario: --ignore-untracked leaves untracked files out without config
     Given a file "scratch.txt" with content "untracked"
-    When I run "versionator --ignore-untracked output version -t '[{{UncommittedChanges}}|{{Dirty}}|{{DateTimeDirty}}]'"
+    When I run "versionator --ignore-untracked output version -t '[{{UncommittedChanges}}|{{Dirty}}]'"
     Then the exit code should be 0
-    And the output should be "[0||]"
+    And the output should be "[0|]"
 
   # note: --ignore-untracked kept as the Go flag name (assumed)
   @parity @assumed

@@ -10,8 +10,8 @@ Feature: The stamp a build carries
 
     v1.2.3
     v1.2.4-dev.5.gabc1234
-    v1.2.4-dev.5.gabc1234.20261127T143000+dirty
-    v1.2.4-dev.0.gabc1234.20261127T143000+dirty   (on the tag, dirty)
+    v1.2.4-dev.5.gabc1234.20261127T143000Z+dirty
+    v1.2.4-dev.0.gabc1234.20261127T143000Z+dirty   (on the tag, dirty)
 
   The stamp is what `output version` prints; with --format json it carries the
   stamp and its parts.
@@ -43,13 +43,13 @@ Feature: The stamp a build carries
     Given I create 5 commits with message prefix "chore:"
     And a file "scratch.txt" with content "untracked"
     When I run "versionator output version"
-    Then the output should match pattern "^v1\.2\.4-dev\.5\.g[0-9a-f]{7}\.\d{8}T\d{6}\+dirty$"
+    Then the output should match pattern "^v1\.2\.4-dev\.5\.g[0-9a-f]{7}\.\d{8}T\d{6}Z\+dirty$"
 
   @new
   Scenario: A dirty tree on the tag is treated like ahead
     Given a file "scratch.txt" with content "untracked"
     When I run "versionator output version"
-    Then the output should match pattern "^v1\.2\.4-dev\.0\.g[0-9a-f]{7}\.\d{8}T\d{6}\+dirty$"
+    Then the output should match pattern "^v1\.2\.4-dev\.0\.g[0-9a-f]{7}\.\d{8}T\d{6}Z\+dirty$"
 
   # The rule is configuration, not built in; the spelling of removing it is assumed.
   @new @assumed
@@ -63,7 +63,7 @@ Feature: The stamp a build carries
       """
     And a file "scratch.txt" with content "untracked"
     When I run "versionator output version"
-    Then the output should match pattern "^v1\.2\.4-dev\.0\.g[0-9a-f]{7}\.\d{8}T\d{6}$"
+    Then the output should match pattern "^v1\.2\.4-dev\.0\.g[0-9a-f]{7}\.\d{8}T\d{6}Z$"
 
   @new
   Scenario: The JSON carries dirty when the tree is clean
@@ -82,7 +82,7 @@ Feature: The stamp a build carries
     Given I create 5 commits with message prefix "chore:"
     And a file "scratch.txt" with content "untracked"
     When I run "versionator --format json output version"
-    Then the output should match pattern "(?s)\"stamp\": \"v1\.2\.4-dev\.5\.g[0-9a-f]{7}\.\d{8}T\d{6}\+dirty\""
+    Then the output should match pattern "(?s)\"stamp\": \"v1\.2\.4-dev\.5\.g[0-9a-f]{7}\.\d{8}T\d{6}Z\+dirty\""
     And the output should contain "\"core\": \"1.2.3\""
     And the output should contain "\"prerelease\": \"\""
     And the output should contain "\"on_tag\": false"
