@@ -417,6 +417,18 @@ step!(
 );
 
 step!(
+    r#"^the error output should not contain "(.*)"$"#,
+    fn the_error_output_should_not_contain(world: &mut VersionatorWorld, text: String) {
+        let text = unescape(&text);
+        let holds = !world.stderr.contains(&text);
+        let got = world.stderr.clone();
+        world.expect(holds, || {
+            format!("expected error output not to contain {text:?}, got {got:?}")
+        })
+    }
+);
+
+step!(
     r#"^the error output should contain "(.*)"$"#,
     fn the_error_output_should_contain(world: &mut VersionatorWorld, text: String) {
         let text = unescape(&text);

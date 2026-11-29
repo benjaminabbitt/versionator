@@ -4,6 +4,7 @@
 //! writes nothing. Keys no generation knows are ignored.
 
 mod error;
+mod legacy;
 mod schema;
 mod settings;
 mod store;

@@ -110,7 +110,8 @@ Feature: The Rust CLI's conventions
       """
     When I run "versionator output version"
     Then the exit code should be 0
-    And the output should match pattern "^1\.0\.1-dev\.1\+g[0-9a-f]{12}$"
+    And the output should match pattern "^1\.0\.1-dev\.1\.dev\+build$"
+    And the error output should contain "old format"
 
 
   # Go: a name the template does not have renders as nothing.

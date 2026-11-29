@@ -5,12 +5,13 @@ use std::path::Path;
 use coded_diagnostic::Report;
 use file_system::Fs;
 use tidemark::{Registry, Unstamped};
-use tidemark_files::{load, FilesError, Layout};
+use tidemark_files::{load, FilesError, Layout, Loader};
 use tidemark_yaml::Yaml;
 use versionator_ports::{ConfigStore, Loaded, PortError, PortResult, Settings};
 
 use crate::error::Migrated;
-use crate::schema::{ConfigV0, ConfigV1};
+use crate::legacy::unknown_keys;
+use crate::schema::{ConfigV0, ConfigV1, Note};
 use crate::settings::settings_of;
 use crate::Error;
 
@@ -66,6 +67,22 @@ fn unreadable(path: &Path, cause: &FilesError) -> PortError {
     }))
 }
 
+impl ConfigFile<'_> {
+    /// The keys of the Go file that no generation knows.
+    fn unknown_keys(&self, path: &Path) -> Vec<Note> {
+        let tree = self
+            .fs
+            .read_to_string(path)
+            .ok()
+            .and_then(|text| Yaml::default().tree(&text).ok());
+        tree.map(|tree| unknown_keys(&tree))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|key| Note::KeyDropped { key })
+            .collect()
+    }
+}
+
 impl ConfigStore for ConfigFile<'_> {
     fn load(&self, dir: &Path) -> PortResult<Loaded> {
         let path = dir.join(CONFIG_FILE);
@@ -88,8 +105,14 @@ impl ConfigStore for ConfigFile<'_> {
         } else {
             vec![]
         };
-        let settings = settings_of(loaded.object().clone(), &text)
-            .map_err(|error| PortError::failed(Report::of(&error)))?;
+        let mut warnings = warnings;
+        let mut config = loaded.object().clone();
+        if loaded.migrated.from == GO_GENERATION {
+            config.notes.extend(self.unknown_keys(&path));
+        }
+        warnings.extend(config.notes.iter().map(|note| Report::of(note)));
+        let settings =
+            settings_of(config, &text).map_err(|error| PortError::failed(Report::of(&error)))?;
         Ok(Loaded {
             settings,
             path: Some(path),

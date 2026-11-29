@@ -4,6 +4,8 @@ use std::fmt;
 
 use coded_diagnostic::{code, Arg, Diagnostic, Report};
 
+use crate::schema::Note;
+
 /// This crate's en-US messages, under its package name.
 pub const EN_US: (&str, &str) = (
     env!("CARGO_PKG_NAME"),
@@ -103,6 +105,41 @@ impl Diagnostic for Migrated {
     }
 }
 
+impl fmt::Display for Note {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        coded_diagnostic::display(self, f)
+    }
+}
+
+impl Diagnostic for Note {
+    fn code(&self) -> &str {
+        match self {
+            Note::StableDropped { .. } => code!("stable-dropped"),
+            Note::ModeDropped => code!("mode-dropped"),
+            Note::TemplateUnrepresentable { .. } => code!("template-unrepresentable"),
+            Note::KeyDropped { .. } => code!("key-dropped"),
+        }
+    }
+
+    fn args(&self) -> Vec<(&str, Arg)> {
+        match self {
+            Note::StableDropped { key } | Note::KeyDropped { key } => {
+                vec![("key", key.as_str().into())]
+            }
+            Note::ModeDropped => vec![],
+            Note::TemplateUnrepresentable {
+                key,
+                template,
+                variables,
+            } => vec![
+                ("key", key.as_str().into()),
+                ("template", template.as_str().into()),
+                ("variables", variables.as_str().into()),
+            ],
+        }
+    }
+}
+
 /// One value of every error and warning, for the catalog's check.
 #[cfg(test)]
 pub fn diagnostic_samples() -> Vec<Box<dyn Diagnostic>> {
@@ -116,7 +153,26 @@ pub fn diagnostic_samples() -> Vec<Box<dyn Diagnostic>> {
         from: 0,
         to: 1,
     };
+    let stable = Note::StableDropped {
+        key: "prerelease.stable".to_string(),
+    };
+    let template = Note::TemplateUnrepresentable {
+        key: "prerelease.template".to_string(),
+        template: "{{X}}".to_string(),
+        variables: "X".to_string(),
+    };
+    let key = Note::KeyDropped {
+        key: "logging.output".to_string(),
+    };
     vec![
+        FixOf::boxed(&stable),
+        Box::new(stable),
+        FixOf::boxed(&Note::ModeDropped),
+        Box::new(Note::ModeDropped),
+        FixOf::boxed(&template),
+        Box::new(template),
+        FixOf::boxed(&key),
+        Box::new(key),
         Box::new(Error::InvalidValue {
             path: "/p".to_string(),
             key: "dirty.counts",

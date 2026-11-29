@@ -77,14 +77,47 @@ fn test_the_go_file_is_read_as_generation_0_with_a_warning() {
 }
 
 #[test]
-fn test_keys_no_generation_knows_are_tolerated() {
-    let go = load_of(Some(
-        "prefix: v\nbranchVersioning:\n  enabled: true\nlogging:\n  output: json\nupdates:\n  - file: a\n",
-    ))
-    .unwrap();
+fn test_a_key_no_generation_knows_is_read_past_and_said() {
+    let go = load_of(Some("prefix: v\nfuture:\n  key: 1\n")).unwrap();
     assert_eq!(go.settings.prefix.as_deref(), Some("v"));
+    let said: Vec<String> = go.warnings.iter().map(|w| w.to_string()).collect();
+    assert!(
+        said.iter()
+            .any(|w| w.contains("key-dropped") && w.contains("future")),
+        "{said:?}"
+    );
     let current = load_of(Some("schema_version: 1\nfuture:\n  key: 1\n")).unwrap();
     assert_eq!(current.settings, Settings::default());
+    assert!(current.warnings.is_empty());
+}
+
+#[test]
+fn test_what_the_migration_could_not_carry_is_said_with_the_migration() {
+    let loaded = load_of(Some(
+        "prerelease:\n  stable: true\nlogging:\n  output: json\n",
+    ))
+    .unwrap();
+    let codes: Vec<&str> = loaded.warnings.iter().map(|w| w.code()).collect();
+    assert_eq!(
+        codes,
+        [
+            "versionator-config-migrated",
+            "versionator-config-stable-dropped",
+            "versionator-config-key-dropped",
+        ]
+    );
+}
+
+#[test]
+fn test_a_migrated_template_reaches_the_settings_as_a_rule() {
+    let loaded = load_of(Some(
+        "prerelease:\n  template: \"dev\"\nmetadata:\n  template: \"build\"\n",
+    ))
+    .unwrap();
+    let rules = loaded.settings.template.rules();
+    assert_eq!(rules.len(), 2);
+    assert_eq!(rules[0].value(), "dev");
+    assert_eq!(rules[1].value(), "build");
 }
 
 #[test]
