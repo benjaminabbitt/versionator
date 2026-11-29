@@ -13,3 +13,20 @@ fn test_every_crate_is_named_after_itself() {
         assert!(!name.is_empty());
     }
 }
+
+#[test]
+fn test_every_crate_whose_diagnostics_reach_the_user_has_a_catalog() {
+    let names: Vec<&str> = all().iter().map(|(name, _)| *name).collect();
+    for expected in [
+        "versionator-cli",
+        "versionator-app",
+        "versionator-git",
+        "versionator-config",
+        "versionator-ci-env",
+        "versionator-version-file",
+        "tidemark-files",
+        "run-within",
+    ] {
+        assert!(names.contains(&expected), "{expected} in {names:?}");
+    }
+}

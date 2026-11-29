@@ -267,3 +267,57 @@ fn test_a_failure_is_a_json_document_under_json() {
     let json: serde_json::Value = serde_json::from_str(&answer.err).unwrap();
     assert_eq!(json["code"], "versionator-app-no-version-file");
 }
+
+#[test]
+fn test_the_help_of_ci_names_the_providers() {
+    let answer = versionator_in(&on_tag(), "/repo", &["output", "ci", "--help"], false);
+    assert!(
+        answer
+            .out
+            .contains("github, gitlab, azure, circleci, jenkins, shell"),
+        "{}",
+        answer.out
+    );
+}
+
+#[test]
+fn test_a_word_that_is_not_the_format_flag_does_not_choose_the_format() {
+    let answer = versionator_in(&on_tag(), "/repo", &["bogus", "text"], false);
+    assert_eq!(answer.status(), 48);
+    assert!(
+        answer.err.trim_start().starts_with('{'),
+        "json off a terminal: {}",
+        answer.err
+    );
+}
+
+struct Broken;
+
+impl std::io::Write for Broken {
+    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::from(std::io::ErrorKind::BrokenPipe))
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn test_an_answer_that_cannot_be_written_is_a_failure() {
+    let world = on_tag();
+    let app = world.app("/repo");
+    let sources = crate::tests::catalogs();
+    let context = crate::Context {
+        version: "1",
+        args: ["versionator", "--format", "text", "output", "version"]
+            .map(std::ffi::OsString::from)
+            .to_vec(),
+        stdout_is_terminal: false,
+        app: &app,
+        catalogs: &sources,
+    };
+    let mut err = Vec::new();
+    let ended = crate::run(&context, &mut Broken, &mut err);
+    assert_eq!(ended.statuses.code(ended.exit), 32);
+    assert!(String::from_utf8(err).unwrap().contains("could not write"));
+}
