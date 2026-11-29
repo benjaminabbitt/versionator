@@ -28,15 +28,15 @@ scenario's end).
 
 | Tag | Meaning | Scenarios |
 |---|---|---|
-| `@parity` | Same behaviour as the Go build; passes against it. | 138 |
-| `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 63 (46 rewritten from Go, 17 written new) |
+| `@parity` | Same behaviour as the Go build; passes against it. | 136 |
+| `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 67 (48 rewritten from Go, 19 written new) |
 | `@bugfix` | One of the five known Go bugs; expected to fail against the Go build. | 5 |
 | `@new` | Behaviour the Go build does not have. | 20 |
 | `@smoke` | The harness's own check that it is wired to a binary. | 1 |
-| `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 23 |
+| `@assumed` | A name or value is still a guess (see the command mapping); no decision covers it. | 27 |
 | `@slow` | Slow in the Go suite; kept. | 1 |
 
-Go scenarios: 135 ported, 46 changed, 18 dropped (199). No scenario is
+Go scenarios: 133 ported, 48 changed, 18 dropped (199). No scenario is
 `@undecided`: the five open decisions are settled and recorded below.
 
 Seven Go scenarios never ran in the Go suite: a step's quoted text held
@@ -95,6 +95,7 @@ implemented yet.
 | `--ignore-untracked` | unchanged | assumed |
 | `--log-format` | gone with the logger; `support schema` lists `format` and `detailed-exitcode` as global flags | assumed |
 | no stamp | `output version` prints the stamp (`--format json` adds its parts: core, prerelease, on_tag, dirty, hash, latest_tag, commits_since; key names assumed): `v1.2.3` on a clean tag; `v1.2.4-dev.5.gabc1234`; a dirty tree appends `.<datetime>` and `+dirty`; on a tag and dirty, `v1.2.4-dev.0.g<hash>.<datetime>+dirty`; after a declared pre-release `v1.3.0-rc.1.gabc1234` | settled |
+| template variables are PascalCase (`{{MajorMinorPatch}}`); an unknown one renders empty | snake_case, dotted for groups (`{{major_minor_patch}}`, `{{commit.author}}`, `{{build.date_utc}}`); the old names render with a deprecation warning; an unknown name is an error | settled (the new names assumed: one per old name, groups `commit.*` and `build.*`) |
 | the dirty rule | a metadata rule in the stamp template; removing it drops `+dirty` (`stamp.metadata: []` assumed); JSON always carries `dirty` | rule settled; its spelling assumed |
 | `output version\|emit`, `config custom\|vars\|prefix`, `init`, `support schema\|completion`, `release`, `bump` and its levels | unchanged | assumed |
 
@@ -260,8 +261,8 @@ VERSION and a fix.
 | version_emission.feature | Emit with prerelease template | | dropped | --prerelease[=template] is gone: the VERSION file holds the pre-release |
 | version_emission.feature | Emit with metadata template | | dropped | --metadata[=template] is gone: the VERSION file holds the metadata |
 | version_emission.feature | Emit custom template | @parity | ported | |
-| version_emission.feature | Emit dump template | @parity | ported | |
-| version_emission.feature | Emit dump to file | @parity | ported | |
+| version_emission.feature | Emit dump template | @changed @assumed | changed | the templates use the current variable names; the old ones still render, with a warning |
+| version_emission.feature | Emit dump to file | @changed @assumed | changed | the templates use the current variable names; the old ones still render, with a warning |
 | version_emission.feature | Emit with template file | @parity | ported | |
 | version_emission.feature | Emit all supported formats (16 examples) | @parity | ported | |
 | version_management.feature | Display current version | @parity | ported | |
@@ -317,6 +318,8 @@ VERSION and a fix.
 | changed_behaviour.feature | The per-call --prerelease option is gone | @changed |
 | changed_behaviour.feature | The per-call --metadata option is gone | @changed |
 | changed_behaviour.feature | A configuration with the old stable and template keys is read | @new |
+| changed_behaviour.feature | A template variable that does not exist is an error | @changed @assumed |
+| changed_behaviour.feature | An old variable name renders and is reported as deprecated | @changed @assumed |
 | new_behaviour.feature | HEAD on a version tag, clean, stamps as that tag | @new |
 | new_behaviour.feature | Commits past the tag stamp as the next patch, dev, with the count and the commit | @new |
 | new_behaviour.feature | A dirty tree adds a datetime and the dirty marker | @new |

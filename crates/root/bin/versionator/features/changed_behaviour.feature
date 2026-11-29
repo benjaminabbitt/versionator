@@ -112,3 +112,17 @@ Feature: The Rust CLI's conventions
     Then the exit code should be 0
     And the output should be "1.0.0"
 
+
+  # Go: a name the template does not have renders as nothing.
+  @changed @assumed
+  Scenario: A template variable that does not exist is an error
+    When I run "versionator output version -t '{{no_such_variable}}'"
+    Then the exit code should be between 32 and 47
+
+  # The Go names still render.
+  @changed @assumed
+  Scenario: An old variable name renders and is reported as deprecated
+    When I run "versionator output version -t '{{MajorMinorPatch}}'"
+    Then the exit code should be 0
+    And the output should be "1.0.0"
+    And the error output should contain "major_minor_patch"

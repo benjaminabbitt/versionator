@@ -36,17 +36,19 @@ Feature: Version Emission
     When I run "versionator output emit -t 'v{{Major}}.{{Minor}}.{{Patch}}'"
     Then the output should be "v2.3.4"
 
-  @parity
+  # changed: the templates use the current variable names; the old ones still render, with a warning
+  @changed @assumed
   Scenario: Emit dump template
     When I run "versionator output emit dump python"
-    Then the output should contain '{{MajorMinorPatch}}'
+    Then the output should contain '{{major_minor_patch}}'
     And the exit code should be 0
 
-  @parity
+  # changed: the templates use the current variable names; the old ones still render, with a warning
+  @changed @assumed
   Scenario: Emit dump to file
     When I run "versionator output emit dump python --output _version.tmpl.py"
     Then the file "_version.tmpl.py" should exist
-    And the file "_version.tmpl.py" should contain '{{MajorMinorPatch}}'
+    And the file "_version.tmpl.py" should contain '{{major_minor_patch}}'
 
   @parity
   Scenario: Emit with template file
