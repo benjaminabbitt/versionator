@@ -1,11 +1,19 @@
 [package]
 name = "versionator-emit"
 version = "0.1.0"
-description = "A version rendered in each language's and tool's format"
+description = "A version rendered in each language's and tool's format: a strict Mustache renderer, the 18 templates and the CI formatters"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+
+[dependencies]
+versionator-version.workspace = true
+versionator-stamp.workspace = true
+coded-diagnostic.workspace = true
+
+[build-dependencies]
+coded-diagnostic = { workspace = true, features = ["build"] }
 
 [lints]
 workspace = true
