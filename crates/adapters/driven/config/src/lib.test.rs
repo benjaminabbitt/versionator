@@ -90,3 +90,13 @@ fn test_the_schema_names_every_key_the_file_has_and_no_other() {
     in_schema.sort();
     assert_eq!(in_file, in_schema);
 }
+
+#[test]
+fn test_serializing_a_default_file_leaves_everything_but_the_version_out() {
+    let document = serde_json::to_value(ConfigV1 {
+        schema_version: 1,
+        ..ConfigV1::default()
+    })
+    .unwrap();
+    assert_eq!(document, serde_json::json!({ "schema_version": 1 }));
+}

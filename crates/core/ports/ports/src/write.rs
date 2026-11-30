@@ -109,6 +109,23 @@ pub enum ConfigEdit {
     Remove { path: Vec<String> },
 }
 
+impl ConfigEdit {
+    /// The key path holding the text `value`.
+    pub fn set(path: &[&str], value: &str) -> ConfigEdit {
+        ConfigEdit::Set {
+            path: path.iter().map(|key| key.to_string()).collect(),
+            value: ConfigValue::Text(value.to_string()),
+        }
+    }
+
+    /// The key path gone.
+    pub fn remove(path: &[&str]) -> ConfigEdit {
+        ConfigEdit::Remove {
+            path: path.iter().map(|key| key.to_string()).collect(),
+        }
+    }
+}
+
 /// What a write to the configuration did.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ConfigWritten {

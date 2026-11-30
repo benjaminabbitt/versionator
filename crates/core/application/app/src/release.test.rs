@@ -384,3 +384,51 @@ fn test_a_refused_push_leaves_a_branch_that_was_there_before() {
     assert!(world.branches.borrow().contains_key("release/v1.3.0"));
     assert!(!world.tags.borrow().contains_key("v1.3.0") || world.tags.borrow().is_empty());
 }
+
+#[test]
+fn test_a_branch_at_head_is_refused_when_the_release_will_move_head() {
+    let world = ready();
+    world
+        .branches
+        .borrow_mut()
+        .insert("release/v1.3.0".to_string(), HASH.to_string());
+    assert!(matches!(
+        release(&world, &ReleaseRequest::default()),
+        Err(Error::BranchExists { .. })
+    ));
+}
+
+#[test]
+fn test_a_branch_on_another_commit_is_refused_even_when_nothing_is_committed() {
+    let mut world = ready();
+    world.changes = vec![];
+    world
+        .branches
+        .borrow_mut()
+        .insert("release/v1.3.0".to_string(), "other".to_string());
+    assert!(matches!(
+        release(&world, &ReleaseRequest::default()),
+        Err(Error::BranchExists { .. })
+    ));
+}
+
+#[test]
+fn test_a_tag_that_was_moved_is_not_deleted_when_the_push_is_refused() {
+    let mut world = World::new();
+    world.push_fails = true;
+    world
+        .tags
+        .borrow_mut()
+        .insert("v1.2.3".to_string(), "other".to_string());
+    let request = ReleaseRequest {
+        push: Some("origin".to_string()),
+        force: true,
+        no_branch: true,
+        ..ReleaseRequest::default()
+    };
+    assert!(release(&world, &request).is_err());
+    assert!(
+        world.tags.borrow().contains_key("v1.2.3"),
+        "it was there before this run"
+    );
+}

@@ -111,3 +111,74 @@ fn test_set_without_a_version_file_is_refused() {
         .unwrap_err();
     assert!(matches!(error, Error::NoVersionFile { .. }));
 }
+
+#[test]
+fn test_a_write_that_fails_puts_back_the_files_already_written() {
+    let mut world = World::new();
+    world.settings.updates = vec![
+        versionator_ports::Update {
+            file: "a.json".to_string(),
+            path: "version".to_string(),
+            template: "{{MajorMinorPatch}}".to_string(),
+            format: None,
+        },
+        versionator_ports::Update {
+            file: "b.json".to_string(),
+            path: "version".to_string(),
+            template: "{{MajorMinorPatch}}".to_string(),
+            format: None,
+        },
+    ];
+    world.file("/repo/a.json", "A-before");
+    world.file("/repo/b.json", "B-before");
+    world.write_fails = Some(PathBuf::from("/repo/b.json"));
+    let error = world
+        .app("/repo")
+        .set(Options::default(), &request("2.0.0"))
+        .unwrap_err();
+    assert!(matches!(error, Error::Port(_)));
+    assert_eq!(
+        world.files.borrow()[&PathBuf::from("/repo/a.json")],
+        "A-before"
+    );
+    assert_eq!(
+        world.files.borrow()[&PathBuf::from("/repo/b.json")],
+        "B-before"
+    );
+    assert!(!world
+        .files
+        .borrow()
+        .contains_key(&PathBuf::from("/repo/VERSION")));
+}
+
+#[test]
+fn test_a_version_file_that_cannot_be_written_puts_the_updates_back() {
+    let mut world = World::new();
+    world.settings.updates = vec![versionator_ports::Update {
+        file: "a.json".to_string(),
+        path: "version".to_string(),
+        template: "{{MajorMinorPatch}}".to_string(),
+        format: None,
+    }];
+    world.file("/repo/a.json", "A-before");
+    world.write_fails = Some(PathBuf::from("/repo/VERSION"));
+    assert!(world
+        .app("/repo")
+        .set(Options::default(), &request("2.0.0"))
+        .is_err());
+    assert_eq!(
+        world.files.borrow()[&PathBuf::from("/repo/a.json")],
+        "A-before"
+    );
+}
+
+#[test]
+fn test_write_file_writes_relative_to_the_working_directory_and_says_where() {
+    let world = World::new();
+    let path = world
+        .app("/repo/sub")
+        .write_file(std::path::Path::new("out.txt"), "x")
+        .unwrap();
+    assert_eq!(path, PathBuf::from("/repo/sub/out.txt"));
+    assert_eq!(world.files.borrow()[&path], "x");
+}

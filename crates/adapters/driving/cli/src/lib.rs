@@ -224,3 +224,7 @@ mod tests;
 #[cfg(test)]
 #[path = "commands.test.rs"]
 mod commands_tests;
+
+#[cfg(test)]
+#[path = "config_commands.test.rs"]
+mod config_commands_tests;

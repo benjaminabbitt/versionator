@@ -104,3 +104,13 @@ fn test_the_variables_page_groups_the_names() {
 fn test_a_schema_with_no_commands_is_refused() {
     assert!(pages(&json!({})).is_err());
 }
+
+#[test]
+fn test_a_command_with_notes_has_them_in_a_block_and_one_without_has_none() {
+    let mut schema = schema();
+    let without = pages(&schema).unwrap();
+    assert!(!page(&without, "bump.md").contains("## Notes"));
+    schema["commands"][0]["long"] = json!("To run it from a hook: ...");
+    let with = pages(&schema).unwrap();
+    assert!(page(&with, "bump.md").contains("## Notes\n\n```\nTo run it from a hook: ...\n```"));
+}

@@ -38,6 +38,8 @@ pub struct World {
     pub config_edits: RefCell<Vec<ConfigEdit>>,
     /// The next write to the configuration finds an older generation.
     pub config_migrates: bool,
+    /// A write to this path fails.
+    pub write_fails: Option<PathBuf>,
 }
 
 pub fn snapshot(on_tag: bool, dirty: bool, commits_since: u64) -> Snapshot {
@@ -104,6 +106,7 @@ impl World {
             push_fails: false,
             config_edits: RefCell::new(Vec::new()),
             config_migrates: false,
+            write_fails: None,
         }
     }
 
@@ -190,6 +193,9 @@ impl TextFiles for World {
     }
 
     fn write(&self, path: &Path, text: &str) -> PortResult<()> {
+        if self.write_fails.as_deref() == Some(path) {
+            return Err(PortError::failed(Report::new("fake-write-failed")));
+        }
         self.files
             .borrow_mut()
             .insert(path.to_path_buf(), text.to_string());

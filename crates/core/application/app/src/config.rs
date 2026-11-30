@@ -130,13 +130,6 @@ fn text(value: &str) -> ConfigValue {
     ConfigValue::Text(value.to_string())
 }
 
-fn set(path: &[&str], value: &str) -> ConfigEdit {
-    ConfigEdit::Set {
-        path: path.iter().map(|key| key.to_string()).collect(),
-        value: text(value),
-    }
-}
-
 fn invalid(name: &'static str, value: &str, allowed: &str) -> Error {
     Error::InvalidArgument {
         name,
@@ -298,7 +291,7 @@ type Change = (Vec<ConfigEdit>, Vec<String>);
 fn prefix(settings: &Settings, command: &PrefixCommand) -> Result<Change, Error> {
     let write = |value: &str| {
         (
-            vec![set(&["prefix"], value)],
+            vec![ConfigEdit::set(&["prefix"], value)],
             vec![format!(
                 "Prefix is now {}",
                 if value.is_empty() { "disabled" } else { value }
@@ -323,7 +316,7 @@ fn prefix(settings: &Settings, command: &PrefixCommand) -> Result<Change, Error>
 fn custom(settings: &Settings, command: &CustomCommand) -> Result<Change, Error> {
     Ok(match command {
         CustomCommand::Set { key, value } => (
-            vec![set(&["custom", key], value)],
+            vec![ConfigEdit::set(&["custom", key], value)],
             vec![format!("Set {key}={value}")],
         ),
         CustomCommand::Get { key } => {
@@ -439,7 +432,7 @@ fn stamp(settings: &Settings, command: &StampCommand) -> Result<Change, Error> {
 fn dirty(settings: &Settings, command: &DirtyCommand) -> Result<Change, Error> {
     Ok(match command {
         DirtyCommand::Set(value) if value == "all" || value == "tracked" => (
-            vec![set(&["dirty", "counts"], value)],
+            vec![ConfigEdit::set(&["dirty", "counts"], value)],
             vec![format!("dirty.counts is now {value}")],
         ),
         DirtyCommand::Set(value) => return Err(invalid("dirty.counts", value, "all, tracked")),
@@ -456,7 +449,7 @@ fn dirty(settings: &Settings, command: &DirtyCommand) -> Result<Change, Error> {
 fn release(settings: &Settings, command: &ReleaseCommand) -> Result<Change, Error> {
     Ok(match command {
         ReleaseCommand::Branch(value) if value == "create" || value == "none" => (
-            vec![set(&["release", "branch"], value)],
+            vec![ConfigEdit::set(&["release", "branch"], value)],
             vec![format!("release.branch is now {value}")],
         ),
         ReleaseCommand::Branch(value) => {
@@ -474,7 +467,7 @@ fn release(settings: &Settings, command: &ReleaseCommand) -> Result<Change, Erro
                     )
                 })?;
             (
-                vec![set(&["release", name], value)],
+                vec![ConfigEdit::set(&["release", name], value)],
                 vec![format!("release.{name} is now {value}")],
             )
         }

@@ -539,3 +539,65 @@ fn test_the_configuration_is_beside_version_or_in_the_working_directory() {
         .unwrap();
     assert_eq!(done.wrote, [PathBuf::from("/work/.versionator.yaml")]);
 }
+
+#[test]
+fn test_removing_a_rule_keeps_the_others_in_order_and_the_last_number_is_valid() {
+    let mut world = World::new();
+    world.settings.template = Template::from_rules(vec![
+        Rule::new(vec![], Target::Metadata, "a"),
+        Rule::new(vec![], Target::Metadata, "b"),
+        Rule::new(vec![], Target::Metadata, "c"),
+    ])
+    .unwrap();
+    let values = |world: &World| -> Vec<String> {
+        let edits = world.config_edits.borrow();
+        let Some(ConfigEdit::Set {
+            value: ConfigValue::List(rules),
+            ..
+        }) = edits.last()
+        else {
+            panic!()
+        };
+        rules
+            .iter()
+            .map(|rule| {
+                let ConfigValue::Map(entries) = rule else {
+                    panic!()
+                };
+                let (_, ConfigValue::Text(value)) =
+                    entries.iter().find(|(k, _)| k == "value").unwrap()
+                else {
+                    panic!()
+                };
+                value.clone()
+            })
+            .collect()
+    };
+    run(
+        &world,
+        C::Stamp(StampCommand::Remove {
+            target: "metadata".to_string(),
+            number: 2,
+        }),
+    )
+    .unwrap();
+    assert_eq!(values(&world), ["a", "c"]);
+    run(
+        &world,
+        C::Stamp(StampCommand::Remove {
+            target: "metadata".to_string(),
+            number: 3,
+        }),
+    )
+    .unwrap();
+    assert_eq!(values(&world), ["a", "b"]);
+    run(
+        &world,
+        C::Stamp(StampCommand::Remove {
+            target: "metadata".to_string(),
+            number: 1,
+        }),
+    )
+    .unwrap();
+    assert_eq!(values(&world), ["b", "c"]);
+}

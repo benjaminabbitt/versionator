@@ -143,3 +143,20 @@ fn test_a_port_failure_is_a_coded_report() {
     assert!(!Failing.read(Path::new("/x")).unwrap_err().declined);
     assert!(PortError::declined(Report::new("x")).declined);
 }
+
+#[test]
+fn test_a_config_edit_is_made_from_a_key_path() {
+    assert_eq!(
+        ConfigEdit::set(&["a", "b"], "v"),
+        ConfigEdit::Set {
+            path: vec!["a".to_string(), "b".to_string()],
+            value: ConfigValue::Text("v".to_string())
+        }
+    );
+    assert_eq!(
+        ConfigEdit::remove(&["a"]),
+        ConfigEdit::Remove {
+            path: vec!["a".to_string()]
+        }
+    );
+}
