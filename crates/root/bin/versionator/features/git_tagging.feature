@@ -261,3 +261,32 @@ Feature: Git Release Creation
     Then the exit code should be 48
     And the output should contain "not past the latest tag"
     And a git tag "v1.0.0" should not exist
+
+  # The built-in templates use the current names: nothing to be told about.
+  @new @writepath
+  Scenario: A release on the built-in templates prints no deprecation warning
+    Given a committed config file with:
+      """
+      schema_version: 1
+      prefix: v
+      """
+    When I run "versionator release"
+    Then the exit code should be 0
+    And the error output should not contain "deprecated"
+    And the error output should not contain "template variable"
+    And a git tag "v1.0.0" should exist
+
+  # A user's own old names still render, and are said.
+  @changed @writepath
+  Scenario: A release template with the old names still works and warns
+    Given a committed config file with:
+      """
+      schema_version: 1
+      release:
+        branch: none
+        tagTemplate: "{{Prefix}}{{MajorMinorPatch}}"
+      """
+    When I run "versionator release"
+    Then the exit code should be 0
+    And the error output should contain "deprecated"
+    And a git tag "v1.0.0" should exist

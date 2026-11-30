@@ -73,10 +73,11 @@ impl Default for Release {
         Release {
             branch: true,
             branch_prefix: "release/".to_string(),
-            tag_template: "{{Prefix}}{{MajorMinorPatch}}{{PreReleaseWithDash}}".to_string(),
-            branch_template: "{{BranchPrefix}}{{Tag}}".to_string(),
+            tag_template: "{{prefix}}{{major_minor_patch}}{{prerelease_with_dash}}".to_string(),
+            branch_template: "{{branch_prefix}}{{tag}}".to_string(),
             message_template:
-                "Release {{MajorMinorPatch}}{{PreReleaseWithDash}}{{MetadataWithPlus}}".to_string(),
+                "Release {{major_minor_patch}}{{prerelease_with_dash}}{{metadata_with_plus}}"
+                    .to_string(),
         }
     }
 }

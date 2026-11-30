@@ -160,3 +160,27 @@ fn test_a_config_edit_is_made_from_a_key_path() {
         }
     );
 }
+
+#[test]
+fn test_the_built_in_release_templates_use_the_current_variable_names() {
+    let release = Release::default();
+    for template in [
+        &release.tag_template,
+        &release.branch_template,
+        &release.message_template,
+    ] {
+        let names: Vec<&str> = template
+            .split("{{")
+            .skip(1)
+            .filter_map(|rest| rest.split("}}").next())
+            .collect();
+        assert!(!names.is_empty(), "{template}");
+        for name in names {
+            assert!(
+                name.chars()
+                    .all(|c| c.is_ascii_lowercase() || c == '_' || c == '.'),
+                "{name} in {template} is not a current name"
+            );
+        }
+    }
+}

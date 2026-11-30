@@ -173,7 +173,7 @@ fn test_release_branch_is_create_or_none_and_the_templates_default_to_the_gos() 
     assert!(!release.branch);
     assert_eq!(release.tag_template, "t-{{MajorMinorPatch}}");
     assert_eq!(release.branch_prefix, "release/");
-    assert_eq!(release.branch_template, "{{BranchPrefix}}{{Tag}}");
+    assert_eq!(release.branch_template, "{{branch_prefix}}{{tag}}");
     assert!(settings(empty()).unwrap().release.branch);
 }
 

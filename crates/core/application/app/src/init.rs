@@ -23,7 +23,7 @@ dirty:
 # updates:
 #   - file: package.json
 #     path: version
-#     template: \"{{MajorMinorPatch}}{{PreReleaseWithDash}}\"
+#     template: \"{{major_minor_patch}}{{prerelease_with_dash}}\"
 ";
 
 #[derive(Clone, Debug, Default)]

@@ -96,3 +96,22 @@ fn test_init_checks_every_file_before_it_writes_one() {
         .borrow()
         .contains_key(&PathBuf::from("/new/VERSION")));
 }
+
+#[test]
+fn test_the_sample_configuration_uses_the_current_variable_names() {
+    let world = World::new();
+    let request = InitRequest {
+        config: true,
+        ..InitRequest::default()
+    };
+    init(&world, &request).unwrap();
+    let config = world.files.borrow()[&PathBuf::from("/new/.versionator.yaml")].clone();
+    assert!(
+        config.contains("{{major_minor_patch}}{{prerelease_with_dash}}"),
+        "{config}"
+    );
+    assert!(
+        !config.contains("MajorMinorPatch") && !config.contains("PreReleaseWithDash"),
+        "{config}"
+    );
+}

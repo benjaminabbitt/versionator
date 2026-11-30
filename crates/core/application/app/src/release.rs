@@ -168,12 +168,21 @@ impl App<'_> {
             .next()
             .unwrap_or_default()
             .to_string();
-        context.set_text("ModulePath", scope);
-        context.set_text("ModuleName", module);
-        context.set_text("BranchPrefix", release.branch_prefix.clone());
+        // The release's own variables, in the current names and the Go ones.
+        for name in ["module_path", "ModulePath"] {
+            context.set_text(name, scope.clone());
+        }
+        for name in ["module_name", "ModuleName"] {
+            context.set_text(name, module.clone());
+        }
+        for name in ["branch_prefix", "BranchPrefix"] {
+            context.set_text(name, release.branch_prefix.clone());
+        }
         let tag = render(&release.tag_template, &context)?;
         warnings.extend(tag.warnings);
-        context.set_text("Tag", tag.text.clone());
+        for name in ["tag", "Tag"] {
+            context.set_text(name, tag.text.clone());
+        }
         let dir = resolved.dir();
         if !self
             .services

@@ -432,3 +432,50 @@ fn test_a_tag_that_was_moved_is_not_deleted_when_the_push_is_refused() {
         "it was there before this run"
     );
 }
+
+#[test]
+fn test_a_release_on_the_built_in_templates_warns_of_nothing() {
+    let world = ready();
+    let released = release(&world, &ReleaseRequest::default()).unwrap();
+    assert_eq!(released.warnings, []);
+    assert_eq!(released.tag, "v1.3.0");
+    assert_eq!(released.branch.as_deref(), Some("release/v1.3.0"));
+}
+
+#[test]
+fn test_a_release_on_the_users_old_names_still_warns_once_for_each() {
+    let mut world = ready();
+    world.settings.release.tag_template = "{{Prefix}}{{MajorMinorPatch}}".to_string();
+    world.settings.release.message_template = "Release {{MajorMinorPatch}}".to_string();
+    let released = release(&world, &ReleaseRequest::default()).unwrap();
+    let said: Vec<String> = released.warnings.iter().map(|w| w.to_string()).collect();
+    assert!(said.iter().any(|w| w.contains("old=Prefix")), "{said:?}");
+    assert!(
+        said.iter().any(|w| w.contains("old=MajorMinorPatch")),
+        "{said:?}"
+    );
+    assert_eq!(released.tag, "v1.3.0");
+}
+
+#[test]
+fn test_the_releases_own_variables_answer_to_both_their_names() {
+    let mut world = ready();
+    world.version_path = Some("/repo/tools/VERSION".into());
+    world.changes = vec![PathBuf::from("/repo/tools/VERSION")];
+    world.settings.release.branch_template =
+        "{{BranchPrefix}}{{Tag}}-{{module_path}}{{ModuleName}}".to_string();
+    world.settings.release.message_template =
+        "{{tag}} {{branch_prefix}} {{ModulePath}}|{{module_name}}".to_string();
+    let released = world
+        .app("/repo/tools")
+        .release(Options::default(), &ReleaseRequest::default())
+        .unwrap();
+    assert_eq!(
+        released.branch.as_deref(),
+        Some("release/v1.3.0-tools/tools")
+    );
+    assert!(
+        calls(&world).contains(&"tag v1.3.0 v1.3.0 release/ tools/|tools force=false".to_string())
+    );
+    assert_eq!(released.warnings, []);
+}
