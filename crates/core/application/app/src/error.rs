@@ -51,6 +51,14 @@ pub enum Error {
     BranchExists { name: String },
     /// A name git does not take.
     InvalidName { kind: &'static str, name: String },
+    /// A word the command does not take for one of its arguments.
+    InvalidArgument {
+        name: &'static str,
+        value: String,
+        allowed: String,
+    },
+    /// A custom variable that is not set.
+    CustomNotFound { key: String },
     /// `init` where the file is already.
     AlreadyThere { path: String },
     /// Nothing can be bumped: the arithmetic of a version failed.
@@ -77,6 +85,8 @@ impl Error {
             | Error::BranchExists { .. }
             | Error::InvalidName { .. }
             | Error::AlreadyThere { .. }
+            | Error::InvalidArgument { .. }
+            | Error::CustomNotFound { .. }
             | Error::Emit(
                 versionator_emit::Error::UnsupportedFormat { .. }
                 | versionator_emit::Error::UnknownProvider { .. },
@@ -114,6 +124,8 @@ impl Diagnostic for Error {
             Error::BranchExists { .. } => code!("branch-exists"),
             Error::InvalidName { .. } => code!("invalid-name"),
             Error::AlreadyThere { .. } => code!("already-there"),
+            Error::InvalidArgument { .. } => code!("invalid-argument"),
+            Error::CustomNotFound { .. } => code!("custom-not-found"),
             Error::Version(error) => error.code(),
             Error::Port(error) => error.cause.code(),
             Error::Stamp(error) => error.code(),
@@ -153,6 +165,16 @@ impl Diagnostic for Error {
                 vec![("kind", (*kind).into()), ("name", name.as_str().into())]
             }
             Error::AlreadyThere { path } => vec![("path", path.as_str().into())],
+            Error::InvalidArgument {
+                name,
+                value,
+                allowed,
+            } => vec![
+                ("name", (*name).into()),
+                ("value", value.as_str().into()),
+                ("allowed", allowed.as_str().into()),
+            ],
+            Error::CustomNotFound { key } => vec![("key", key.as_str().into())],
             Error::Version(error) => error.args(),
             Error::Port(error) => error.cause.args(),
             Error::Stamp(error) => error.args(),
@@ -238,6 +260,9 @@ pub fn diagnostic_samples() -> Vec<Box<dyn Diagnostic>> {
     let branch_exists = Error::BranchExists {
         name: "b".to_string(),
     };
+    let custom = Error::CustomNotFound {
+        key: "K".to_string(),
+    };
     let already = Error::AlreadyThere {
         path: "/p/VERSION".to_string(),
     };
@@ -274,6 +299,13 @@ pub fn diagnostic_samples() -> Vec<Box<dyn Diagnostic>> {
             kind: "tag",
             name: "a b".to_string(),
         }),
+        Box::new(Error::InvalidArgument {
+            name: "prefix",
+            value: "x".to_string(),
+            allowed: "v, V".to_string(),
+        }),
+        FixOf::boxed(&custom),
+        Box::new(custom),
         FixOf::boxed(&already),
         Box::new(already),
         FixOf::boxed(&deprecated),

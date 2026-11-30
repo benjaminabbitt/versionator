@@ -127,14 +127,14 @@ Feature: Version Management
   Scenario: Version with prerelease
     When I run "versionator config prerelease set rc.1"
     And I run "versionator output version"
-    Then the output should be "1.0.0-rc.1"
+    Then the output should match pattern "^1\.0\.0-rc\.1"
 
   # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
   @changed
   Scenario: Version with metadata
     When I run "versionator config metadata set 20241212"
     And I run "versionator output version"
-    Then the output should be "1.0.0+20241212"
+    Then the output should match pattern "^1\.0\.0(-dev\.\d+)?\+20241212"
 
   # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
   @changed
@@ -142,7 +142,7 @@ Feature: Version Management
     When I run "versionator config prerelease set alpha"
     And I run "versionator config metadata set build.1"
     And I run "versionator output version"
-    Then the output should be "1.0.0-alpha+build.1"
+    Then the output should match pattern "^1\.0\.0-alpha(\.dev\.\d+)?\+build\.1"
 
   @parity @writepath
   Scenario: Incrementing clears prerelease

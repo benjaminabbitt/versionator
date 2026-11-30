@@ -22,7 +22,10 @@ use versionator_version::Version;
 
 pub use fix::FixOf;
 pub use settings::{DirtyCounts, Loaded, Release, Settings, Update};
-pub use write::{FileUpdates, History, Publisher, RefKind, Rewrite, UpdateRequest};
+pub use write::{
+    ConfigEdit, ConfigEdits, ConfigValue, ConfigWritten, FileUpdates, History, Publisher, RefKind,
+    Rewrite, UpdateRequest,
+};
 
 /// Why a port could not do what it was asked: a coded report, and whether the
 /// command is to be declined (a precondition the user can fix, such as a

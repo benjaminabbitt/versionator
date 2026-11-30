@@ -52,6 +52,7 @@ fixture-program = { git = "https://github.com/benjaminabbitt/rust-support", rev 
 
 # The command-line parser.
 clap = "4.5"
+clap_complete = "4.5"
 
 # The acceptance harness (crates/root/bin/versionator/tests).
 cucumber = "0.21"

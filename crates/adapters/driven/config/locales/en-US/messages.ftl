@@ -17,3 +17,5 @@ template-unrepresentable = { $key } ({ $template }) names { $variables }, which 
 template-unrepresentable-fix = write { $key } ({ $template }) as a rule under stamp.prerelease or stamp.metadata, with the placeholders hash, short_hash, medium_hash, datetime, commits_since, branch and latest_tag ({ $variables } has none)
 key-dropped = { $key } has no place in the current format and is ignored
 key-dropped-fix = delete { $key } from the file
+too-new = { $path } is written for schema version { $found }, and this build reads up to { $current }
+io-failed = { $path } cannot be read or written: { $cause }

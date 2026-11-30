@@ -10,6 +10,7 @@
 
 mod bump;
 mod ci;
+mod config;
 mod emit;
 mod error;
 mod init;
@@ -23,12 +24,16 @@ mod write;
 use std::path::{Path, PathBuf};
 
 use versionator_ports::{
-    CiOutput, Clock, ConfigStore, Environment, FileUpdates, History, Publisher, Repository,
-    TextFiles, VersionFiles,
+    CiOutput, Clock, ConfigEdits, ConfigStore, Environment, FileUpdates, History, Publisher,
+    Repository, TextFiles, VersionFiles,
 };
 
 pub use bump::{BumpDone, BumpRequest, Bumped, Direction, Why};
 pub use ci::{CiRequest, CiShown};
+pub use config::{
+    ConfigCommand, ConfigDone, CustomCommand, DeclaredCommand, DeclaredPart, DirtyCommand,
+    PrefixCommand, ReleaseCommand, StampCommand, UpdatesCommand,
+};
 pub use emit::{Dumped, EmitRequest, Emitted};
 pub use error::{Class, Error, Warning, EN_US};
 pub use init::InitRequest;
@@ -50,6 +55,7 @@ pub struct Services<'a> {
     pub history: &'a dyn History,
     pub publisher: &'a dyn Publisher,
     pub updates: &'a dyn FileUpdates,
+    pub config_edits: &'a dyn ConfigEdits,
 }
 
 /// The flags every command takes.

@@ -315,6 +315,7 @@ fn test_an_answer_that_cannot_be_written_is_a_failure() {
         stdout_is_terminal: false,
         app: &app,
         catalogs: &sources,
+        config_schema: "{}",
     };
     let mut err = Vec::new();
     let ended = crate::run(&context, &mut Broken, &mut err);

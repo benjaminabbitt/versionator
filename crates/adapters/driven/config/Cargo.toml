@@ -13,6 +13,7 @@ versionator-stamp.workspace = true
 versionator-ports.workspace = true
 coded-diagnostic.workspace = true
 file-system.workspace = true
+os.workspace = true
 serde.workspace = true
 tidemark.workspace = true
 tidemark-files.workspace = true
@@ -20,7 +21,7 @@ tidemark-yaml.workspace = true
 
 [dev-dependencies]
 file-system = { workspace = true, features = ["test-support"] }
-os.workspace = true
+serde_json.workspace = true
 
 [build-dependencies]
 coded-diagnostic = { workspace = true, features = ["build"] }

@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/benjaminabbitt/versionator/schema/config-1.json",
+  "title": "versionator configuration, schema version 1",
+  "description": "The contents of .versionator.yaml. Keys not listed here are ignored.",
+  "type": "object",
+  "required": ["schema_version"],
+  "properties": {
+    "schema_version": {
+      "description": "The version of this format. Always 1; a file of the Go program has none and is read as generation 0.",
+      "const": 1
+    },
+    "prefix": {
+      "description": "What precedes a version in tags and in what is printed. Empty for none; unset reads v, V and none in tags and writes v.",
+      "type": "string"
+    },
+    "dirty": {
+      "type": "object",
+      "properties": {
+        "counts": {
+          "description": "What makes the tree dirty: all changes, or tracked files only.",
+          "enum": ["all", "tracked"]
+        }
+      }
+    },
+    "git": {
+      "type": "object",
+      "properties": {
+        "hash": {
+          "type": "object",
+          "properties": {
+            "short_length": { "description": "Characters of the short hash (default 7).", "type": ["integer", "string"] },
+            "medium_length": { "description": "Characters of the medium hash (default 12).", "type": ["integer", "string"] }
+          }
+        }
+      }
+    },
+    "stamp": {
+      "description": "The rules that add identifiers to a stamp. A list given replaces the default rules of its target.",
+      "type": "object",
+      "properties": {
+        "prerelease": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
+        "metadata": { "type": "array", "items": { "$ref": "#/$defs/rule" } }
+      }
+    },
+    "custom": {
+      "description": "Variables of your own, available to every template.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "bump": {
+      "type": "object",
+      "properties": {
+        "pre_1_0": {
+          "description": "While major is 0, a breaking change bumps the minor (unstable) or the major (strict).",
+          "enum": ["unstable", "strict"]
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "properties": {
+        "branch": { "description": "Make a release branch (create) or not (none).", "enum": ["create", "none"] },
+        "branchPrefix": { "type": "string" },
+        "tagTemplate": { "type": "string" },
+        "branchTemplate": { "type": "string" },
+        "messageTemplate": { "type": "string" }
+      }
+    },
+    "updates": {
+      "description": "Fields of other files the version is written into on set, bump and release.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "path", "template"],
+        "properties": {
+          "file": { "type": "string" },
+          "path": { "description": "A dotted path into the document (package.version).", "type": "string" },
+          "template": { "description": "A Mustache template of the version.", "type": "string" },
+          "format": { "enum": ["json", "yaml", "toml"] }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "required": ["value"],
+      "properties": {
+        "when": {
+          "description": "Every condition must hold: on-tag, off-tag, dirty, clean, branch:<glob>, not-branch:<glob>.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "value": {
+          "description": "Dot-separated identifiers, with {hash}, {short_hash}, {medium_hash}, {datetime}, {commits_since}, {branch}, {latest_tag}.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

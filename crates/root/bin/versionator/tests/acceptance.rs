@@ -6,8 +6,8 @@
 //! (`tests/PARITY.md`). The binary is a black box: a scenario only runs it
 //! and reads its status, its output and the project's files and git
 //! repository. Which scenarios run and what they must do is the environment's
-//! (`settings.rs`): by default `@smoke`, `@readpath` and `@writepath` must pass, so the workspace's
-//! test gate is green while the rewrite is filled in.
+//! (`settings.rs`): by default the whole checklist must pass: the `@smoke`, `@parity`, `@changed`,
+//! `@new` and `@bugfix` scenarios, against the Rust binary.
 
 #[path = "acceptance/command.rs"]
 mod command;

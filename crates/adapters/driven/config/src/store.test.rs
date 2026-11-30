@@ -1,25 +1,11 @@
 use std::path::Path;
 
 use coded_diagnostic::Diagnostic;
-use file_system::{Fs, Perms, Rooted};
-use os::Mode;
+use file_system::Fs;
 use versionator_ports::DirtyCounts;
 
 use super::*;
-
-fn project(config: Option<&str>) -> Rooted {
-    let fs = Rooted::temp().unwrap();
-    fs.create_dir_all(Path::new("/p"), Mode::DIR).unwrap();
-    if let Some(text) = config {
-        fs.write_atomic(
-            Path::new("/p/.versionator.yaml"),
-            text.as_bytes(),
-            Perms::KeepOr(Mode::FILE),
-        )
-        .unwrap();
-    }
-    fs
-}
+use crate::testing::project;
 
 fn load_of(config: Option<&str>) -> PortResult<Loaded> {
     let fs = project(config);

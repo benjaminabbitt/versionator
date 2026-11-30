@@ -9,19 +9,32 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+/// What a file need not say: serializing leaves out a default.
+fn is_default<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
+}
+
 /// The Go program's file.
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigV0 {
+    #[serde(skip_serializing_if = "is_default")]
     pub prefix: Option<String>,
+    #[serde(skip_serializing_if = "is_default")]
     pub prerelease: TemplateV0,
+    #[serde(skip_serializing_if = "is_default")]
     pub metadata: MetadataV0,
+    #[serde(skip_serializing_if = "is_default")]
     pub release: ReleaseV0,
-    #[serde(rename = "branchVersioning")]
+    #[serde(skip_serializing_if = "is_default", rename = "branchVersioning")]
     pub branch_versioning: BranchVersioningV0,
+    #[serde(skip_serializing_if = "is_default")]
     pub logging: LoggingV0,
+    #[serde(skip_serializing_if = "is_default")]
     pub dirty: DirtyV0,
+    #[serde(skip_serializing_if = "is_default")]
     pub custom: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "is_default")]
     pub updates: Vec<UpdateV1>,
 }
 
@@ -29,61 +42,69 @@ pub struct ConfigV0 {
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TemplateV0 {
+    #[serde(skip_serializing_if = "is_default")]
     pub template: Option<String>,
+    #[serde(skip_serializing_if = "is_default")]
     pub stable: Option<bool>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ReleaseV0 {
-    #[serde(rename = "createBranch")]
+    #[serde(skip_serializing_if = "is_default", rename = "createBranch")]
     pub create_branch: Option<bool>,
-    #[serde(rename = "branchPrefix")]
+    #[serde(skip_serializing_if = "is_default", rename = "branchPrefix")]
     pub branch_prefix: Option<String>,
-    #[serde(rename = "tagTemplate")]
+    #[serde(skip_serializing_if = "is_default", rename = "tagTemplate")]
     pub tag_template: Option<String>,
-    #[serde(rename = "branchTemplate")]
+    #[serde(skip_serializing_if = "is_default", rename = "branchTemplate")]
     pub branch_template: Option<String>,
-    #[serde(rename = "messageTemplate")]
+    #[serde(skip_serializing_if = "is_default", rename = "messageTemplate")]
     pub message_template: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct BranchVersioningV0 {
+    #[serde(skip_serializing_if = "is_default")]
     pub enabled: Option<bool>,
-    #[serde(rename = "mainBranches")]
+    #[serde(skip_serializing_if = "is_default", rename = "mainBranches")]
     pub main_branches: Option<Vec<String>>,
-    #[serde(rename = "prereleaseTemplate")]
+    #[serde(skip_serializing_if = "is_default", rename = "prereleaseTemplate")]
     pub prerelease_template: Option<String>,
+    #[serde(skip_serializing_if = "is_default")]
     pub mode: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LoggingV0 {
+    #[serde(skip_serializing_if = "is_default")]
     pub output: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MetadataV0 {
+    #[serde(skip_serializing_if = "is_default")]
     pub template: Option<String>,
+    #[serde(skip_serializing_if = "is_default")]
     pub stable: Option<bool>,
+    #[serde(skip_serializing_if = "is_default")]
     pub git: GitV0,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GitV0 {
-    #[serde(rename = "hashLength")]
+    #[serde(skip_serializing_if = "is_default", rename = "hashLength")]
     pub hash_length: Option<u64>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DirtyV0 {
-    #[serde(rename = "ignoreUntracked")]
+    #[serde(skip_serializing_if = "is_default", rename = "ignoreUntracked")]
     pub ignore_untracked: Option<bool>,
 }
 
@@ -92,13 +113,21 @@ pub struct DirtyV0 {
 #[serde(default)]
 pub struct ConfigV1 {
     pub schema_version: u32,
+    #[serde(skip_serializing_if = "is_default")]
     pub prefix: Option<String>,
+    #[serde(skip_serializing_if = "is_default")]
     pub dirty: DirtyV1,
+    #[serde(skip_serializing_if = "is_default")]
     pub git: GitV1,
+    #[serde(skip_serializing_if = "is_default")]
     pub stamp: StampV1,
+    #[serde(skip_serializing_if = "is_default")]
     pub custom: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "is_default")]
     pub bump: BumpV1,
+    #[serde(skip_serializing_if = "is_default")]
     pub release: ReleaseV1,
+    #[serde(skip_serializing_if = "is_default")]
     pub updates: Vec<UpdateV1>,
     /// What migrating the file from an older generation could not carry
     /// over as it was; never read from or written to a file.
@@ -110,14 +139,15 @@ pub struct ConfigV1 {
 #[serde(default)]
 pub struct ReleaseV1 {
     /// `create` or `none`.
+    #[serde(skip_serializing_if = "is_default")]
     pub branch: Option<String>,
-    #[serde(rename = "branchPrefix")]
+    #[serde(skip_serializing_if = "is_default", rename = "branchPrefix")]
     pub branch_prefix: Option<String>,
-    #[serde(rename = "tagTemplate")]
+    #[serde(skip_serializing_if = "is_default", rename = "tagTemplate")]
     pub tag_template: Option<String>,
-    #[serde(rename = "branchTemplate")]
+    #[serde(skip_serializing_if = "is_default", rename = "branchTemplate")]
     pub branch_template: Option<String>,
-    #[serde(rename = "messageTemplate")]
+    #[serde(skip_serializing_if = "is_default", rename = "messageTemplate")]
     pub message_template: Option<String>,
 }
 
@@ -125,21 +155,27 @@ pub struct ReleaseV1 {
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UpdateV1 {
+    #[serde(skip_serializing_if = "is_default")]
     pub file: String,
+    #[serde(skip_serializing_if = "is_default")]
     pub path: String,
+    #[serde(skip_serializing_if = "is_default")]
     pub template: String,
+    #[serde(skip_serializing_if = "is_default")]
     pub format: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DirtyV1 {
+    #[serde(skip_serializing_if = "is_default")]
     pub counts: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GitV1 {
+    #[serde(skip_serializing_if = "is_default")]
     pub hash: HashV1,
 }
 
@@ -148,7 +184,9 @@ pub struct GitV1 {
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HashV1 {
+    #[serde(skip_serializing_if = "is_default")]
     pub short_length: Option<String>,
+    #[serde(skip_serializing_if = "is_default")]
     pub medium_length: Option<String>,
 }
 
@@ -157,20 +195,25 @@ pub struct HashV1 {
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct StampV1 {
+    #[serde(skip_serializing_if = "is_default")]
     pub prerelease: Option<Vec<RuleV1>>,
+    #[serde(skip_serializing_if = "is_default")]
     pub metadata: Option<Vec<RuleV1>>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct RuleV1 {
+    #[serde(skip_serializing_if = "is_default")]
     pub when: Vec<String>,
+    #[serde(skip_serializing_if = "is_default")]
     pub value: String,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct BumpV1 {
+    #[serde(skip_serializing_if = "is_default")]
     pub pre_1_0: Option<String>,
 }
 

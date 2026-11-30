@@ -31,14 +31,8 @@ impl Git {
 
     /// git's stdout when it succeeds, without its final newline.
     pub(crate) fn ok(&self, dir: &Path, args: &[&str]) -> Result<String, Error> {
-        match self.probe(dir, args)? {
-            Ok(text) => Ok(text),
-            Err(stderr) => Err(Error::GitFailed {
-                command: args.join(" "),
-                dir: dir.display().to_string(),
-                stderr,
-            }),
-        }
+        self.ok_raw(dir, args)
+            .map(|text| text.strip_suffix('\n').unwrap_or(&text).to_string())
     }
 
     /// git's stdout exactly as it printed it, when it succeeds.

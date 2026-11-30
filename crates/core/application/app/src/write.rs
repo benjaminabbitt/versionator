@@ -130,6 +130,14 @@ impl App<'_> {
         }
     }
 
+    /// `text` written to `path`, which is the working directory's when it is
+    /// relative. Returns the path written.
+    pub fn write_file(&self, path: &Path, text: &str) -> Result<PathBuf, Error> {
+        let full = self.in_cwd(path);
+        self.services.text_files.write(&full, text)?;
+        Ok(full)
+    }
+
     /// `path` as the working directory sees it, for what is said.
     pub fn shown(&self, path: &Path) -> String {
         path.strip_prefix(&self.cwd)

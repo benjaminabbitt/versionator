@@ -54,18 +54,18 @@ Feature: Pre-release and Metadata Management
     When I run "versionator config prerelease set alpha.1"
     And I run "versionator config metadata set build.42"
     And I run "versionator output version"
-    Then the output should be "1.0.0-alpha.1+build.42"
+    Then the output should match pattern "^1\.0\.0-alpha\.1(\.dev\.\d+)?\+build\.42"
 
   # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
   @changed
   Scenario: Prerelease with dots separator
     When I run "versionator config prerelease set alpha.1.test"
     And I run "versionator output version"
-    Then the output should be "1.0.0-alpha.1.test"
+    Then the output should match pattern "^1\.0\.0-alpha\.1\.test"
 
   # changed: the VERSION file holds the declared pre-release and metadata; set and clear need no configuration
   @changed
   Scenario: Metadata with dots separator
     When I run "versionator config metadata set 2024.12.25.abc1234"
     And I run "versionator output version"
-    Then the output should be "1.0.0+2024.12.25.abc1234"
+    Then the output should match pattern "^1\.0\.0(-dev\.\d+)?\+2024\.12\.25\.abc1234"

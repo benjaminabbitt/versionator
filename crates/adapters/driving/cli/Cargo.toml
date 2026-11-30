@@ -15,13 +15,14 @@ versionator-version.workspace = true
 versionator-stamp.workspace = true
 cli-support.workspace = true
 clap.workspace = true
+clap_complete.workspace = true
+serde_json.workspace = true
 coded-diagnostic.workspace = true
 presentation.workspace = true
 serde.workspace = true
 
 [dev-dependencies]
 versionator-ports.workspace = true
-serde_json.workspace = true
 versionator-app = { workspace = true, features = ["test-support"] }
 
 [build-dependencies]

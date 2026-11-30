@@ -48,6 +48,7 @@ pub(crate) fn versionator_in(
         stdout_is_terminal,
         app: &app,
         catalogs: &sources,
+        config_schema: "{}",
     };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let ended = run(&context, &mut out, &mut err);

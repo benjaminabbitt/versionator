@@ -29,6 +29,14 @@ pub enum Error {
     },
     /// The file does not read as a configuration of any version.
     Unreadable { path: String, cause: Report },
+    /// The file is a generation this build does not know.
+    TooNew {
+        path: String,
+        found: u32,
+        current: u32,
+    },
+    /// The file could not be read or written.
+    Io { path: String, cause: String },
     /// The file reads, and what it says is refused by the stamp's rules.
     Settings { path: String, cause: Report },
 }
@@ -47,6 +55,8 @@ impl Diagnostic for Error {
             Error::InvalidValue { .. } => code!("invalid-value"),
             Error::InvalidNumber { .. } => code!("invalid-number"),
             Error::Unreadable { .. } => code!("unreadable"),
+            Error::TooNew { .. } => code!("too-new"),
+            Error::Io { .. } => code!("io-failed"),
             Error::Settings { .. } => code!("settings-refused"),
         }
     }
@@ -69,6 +79,21 @@ impl Diagnostic for Error {
                 ("key", (*key).into()),
                 ("value", value.as_str().into()),
             ],
+            Error::TooNew {
+                path,
+                found,
+                current,
+            } => vec![
+                ("path", path.as_str().into()),
+                ("found", (*found).into()),
+                ("current", (*current).into()),
+            ],
+            Error::Io { path, cause } => {
+                vec![
+                    ("path", path.as_str().into()),
+                    ("cause", cause.as_str().into()),
+                ]
+            }
             Error::Unreadable { path, cause } | Error::Settings { path, cause } => vec![
                 ("path", path.as_str().into()),
                 ("cause", Arg::nested(cause)),
@@ -186,6 +211,15 @@ pub fn diagnostic_samples() -> Vec<Box<dyn Diagnostic>> {
         }),
         FixOf::boxed(&unreadable),
         Box::new(unreadable),
+        Box::new(Error::TooNew {
+            path: "/p".to_string(),
+            found: 9,
+            current: 1,
+        }),
+        Box::new(Error::Io {
+            path: "/p".to_string(),
+            cause: "no".to_string(),
+        }),
         Box::new(Error::Settings {
             path: "/p".to_string(),
             cause: Report::new("x"),

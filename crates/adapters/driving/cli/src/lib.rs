@@ -4,8 +4,11 @@
 mod command;
 mod error;
 mod handle;
+mod handle_config;
 mod handle_write;
 mod render;
+mod schema;
+mod support;
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -41,6 +44,8 @@ pub struct Context<'a> {
     pub app: &'a App<'a>,
     /// Every crate's catalog: this one's, the application's, the adapters'.
     pub catalogs: &'a [Source],
+    /// The JSON Schema of the configuration, for `support schema --config`.
+    pub config_schema: &'static str,
 }
 
 /// Run one command line, answering on `out` and saying failures on `err`.
@@ -104,6 +109,22 @@ fn dispatch(
         Some(("init", leaf)) => run_with(leaf).init(out),
         Some(("config", config)) => match config.subcommand() {
             Some(("vars", leaf)) => run_with(leaf).vars(out, err),
+            Some((group, group_matches)) => match group_matches.subcommand() {
+                Some((leaf_name, leaf)) => {
+                    match handle_config::command_of(group, leaf_name, leaf) {
+                        Some(config_command) => run_with(leaf).config(&config_command, out, err),
+                        None => return say_help(command(context.version), out),
+                    }
+                }
+                None => return say_help(command(context.version), out),
+            },
+            _ => return say_help(command(context.version), out),
+        },
+        Some(("support", support)) => match support.subcommand() {
+            Some(("completion", leaf)) => run_with(leaf).completion(context.version, out),
+            Some(("schema", leaf)) => {
+                run_with(leaf).schema(context.version, context.config_schema, out)
+            }
             _ => return say_help(command(context.version), out),
         },
         _ => return say_help(command(context.version), out),

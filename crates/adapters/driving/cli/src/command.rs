@@ -24,6 +24,14 @@ pub(crate) const NO_BRANCH: &str = "no-branch";
 pub(crate) const FORCE: &str = "force";
 pub(crate) const REMOTE: &str = "remote";
 pub(crate) const CONFIG: &str = "config";
+pub(crate) const TARGET: &str = "target";
+pub(crate) const WHEN: &str = "when";
+pub(crate) const VALUE: &str = "value";
+pub(crate) const KEY: &str = "key";
+pub(crate) const NUMBER: &str = "number";
+pub(crate) const FILE: &str = "file";
+pub(crate) const PATH: &str = "path";
+pub(crate) const SHELL: &str = "shell";
 
 /// The program: its global flags and the read-only commands.
 pub fn command(version: &'static str) -> Command {
@@ -52,6 +60,7 @@ pub fn command(version: &'static str) -> Command {
         .subcommand(bump())
         .subcommand(release())
         .subcommand(init())
+        .subcommand(support())
 }
 
 fn set() -> Arg {
@@ -158,11 +167,200 @@ fn emit() -> Command {
         )
 }
 
+fn word(name: &'static str, help: &'static str) -> Arg {
+    Arg::new(name).value_name(name).required(true).help(help)
+}
+
+fn sub(name: &'static str, about: &'static str) -> Command {
+    Command::new(name).about(about)
+}
+
 fn config() -> Command {
     Command::new("config")
-        .about("What the configuration and the repository give a template")
+        .about("What the configuration and the repository give a template, and the configuration itself")
         .subcommand_required(true)
-        .subcommand(Command::new("vars").about("Every template variable and its value"))
+        .subcommand(sub("vars", "Every template variable and its value"))
+        .subcommand(config_prefix())
+        .subcommand(config_custom())
+        .subcommand(declared("prerelease", "The pre-release the VERSION file declares"))
+        .subcommand(declared("metadata", "The build metadata the VERSION file declares"))
+        .subcommand(config_stamp())
+        .subcommand(config_dirty())
+        .subcommand(config_release())
+        .subcommand(config_updates())
+}
+
+fn config_prefix() -> Command {
+    sub(
+        "prefix",
+        "The prefix of versions in tags and in what is printed",
+    )
+    .subcommand_required(true)
+    .subcommand(sub("set", "Use this prefix (v or V)").arg(word("prefix", "v or V")))
+    .subcommand(sub("enable", "Use the prefix v"))
+    .subcommand(sub("disable", "Use no prefix"))
+    .subcommand(sub("status", "Say whether a prefix is used"))
+}
+
+fn config_custom() -> Command {
+    sub("custom", "Variables of your own, for every template")
+        .subcommand_required(true)
+        .subcommand(
+            sub("set", "Set a variable")
+                .arg(word(KEY, "The variable's name"))
+                .arg(word(VALUE, "Its value")),
+        )
+        .subcommand(sub("get", "Print a variable's value").arg(word(KEY, "The variable's name")))
+        .subcommand(sub("list", "Print every variable"))
+        .subcommand(
+            sub("delete", "Remove a variable; one that is not set is fine")
+                .arg(word(KEY, "The variable's name")),
+        )
+}
+
+fn declared(name: &'static str, about: &'static str) -> Command {
+    sub(name, about)
+        .subcommand_required(true)
+        .subcommand(
+            sub(
+                "set",
+                "Write it to the VERSION file and the configured updates",
+            )
+            .arg(word(VALUE, "Dot-separated identifiers")),
+        )
+        .subcommand(sub("clear", "Take it out of the VERSION file"))
+        .subcommand(sub("status", "Print what the VERSION file declares"))
+}
+
+fn config_stamp() -> Command {
+    let target = || {
+        Arg::new(TARGET)
+            .value_name("target")
+            .required(true)
+            .value_parser(["prerelease", "metadata"])
+            .help("Which identifiers the rule adds to")
+    };
+    sub("stamp", "The rules that add identifiers to a stamp")
+        .subcommand_required(true)
+        .subcommand(sub("list", "Print every rule, by target and number"))
+        .subcommand(
+            sub("add", "Add a rule after the others")
+                .arg(target())
+                .arg(
+                    Arg::new(WHEN)
+                        .long(WHEN)
+                        .value_name("condition")
+                        .action(ArgAction::Append)
+                        .help("on-tag, off-tag, dirty, clean, branch:<glob> or not-branch:<glob>; repeat for more"),
+                )
+                .arg(
+                    Arg::new(VALUE)
+                        .long(VALUE)
+                        .required(true)
+                        .value_name("identifiers")
+                        .help("Dot-separated, with {hash}, {short_hash}, {medium_hash}, {datetime}, {commits_since}, {branch}, {latest_tag}"),
+                ),
+        )
+        .subcommand(
+            sub("remove", "Remove a rule by its number")
+                .arg(target())
+                .arg(Arg::new(NUMBER).required(true).value_parser(clap::value_parser!(usize))),
+        )
+        .subcommand(sub("reset", "Go back to the default rules of a target").arg(target()))
+}
+
+fn config_dirty() -> Command {
+    sub("dirty", "What makes the tree dirty")
+        .subcommand_required(true)
+        .subcommand(
+            sub(
+                "set",
+                "all counts untracked files, tracked only modified ones",
+            )
+            .arg(word("counts", "all or tracked")),
+        )
+        .subcommand(sub("status", "Print what counts"))
+}
+
+fn config_release() -> Command {
+    sub("release", "What a release makes and what it calls it")
+        .subcommand_required(true)
+        .subcommand(
+            sub("branch", "Make a release branch (create) or not (none)")
+                .arg(word("branch", "create or none")),
+        )
+        .subcommand(
+            sub(
+                "set",
+                "Set tag-template, branch-template, message-template or branch-prefix",
+            )
+            .arg(word(KEY, "Which"))
+            .arg(word(VALUE, "Its value")),
+        )
+        .subcommand(sub("status", "Print the release settings"))
+}
+
+fn config_updates() -> Command {
+    sub(
+        "updates",
+        "Fields of other files the version is written into",
+    )
+    .subcommand_required(true)
+    .subcommand(sub("list", "Print every update, by number"))
+    .subcommand(
+        sub("add", "Add an update")
+            .arg(Arg::new(FILE).long(FILE).required(true).value_name("file"))
+            .arg(
+                Arg::new(PATH)
+                    .long(PATH)
+                    .required(true)
+                    .value_name("path")
+                    .help("A dotted path into the document"),
+            )
+            .arg(
+                Arg::new(TEMPLATE)
+                    .long(TEMPLATE)
+                    .required(true)
+                    .value_name("template"),
+            )
+            .arg(
+                Arg::new("file-format")
+                    .long("file-format")
+                    .value_name("format")
+                    .value_parser(["json", "yaml", "toml"])
+                    .help("When the file's name does not say it"),
+            ),
+    )
+    .subcommand(
+        sub("remove", "Remove an update by its number").arg(
+            Arg::new(NUMBER)
+                .required(true)
+                .value_parser(clap::value_parser!(usize)),
+        ),
+    )
+}
+
+fn support() -> Command {
+    sub("support", "Shell completion and the machine-readable description of this program")
+        .subcommand_required(true)
+        .subcommand(
+            sub("completion", "A completion script for a shell").arg(
+                Arg::new(SHELL)
+                    .value_name("shell")
+                    .required(true)
+                    .value_parser(["bash", "zsh", "fish", "powershell"]),
+            ),
+        )
+        .subcommand(
+            sub("schema", "The commands, flags and template variables as JSON; with --config, the JSON Schema of the configuration")
+                .arg(output_file("Write it to this file"))
+                .arg(
+                    Arg::new(CONFIG)
+                        .long(CONFIG)
+                        .action(ArgAction::SetTrue)
+                        .help("The configuration's JSON Schema instead"),
+                ),
+        )
 }
 
 fn set_command() -> Command {

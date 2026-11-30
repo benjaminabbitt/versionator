@@ -201,3 +201,18 @@ fn test_every_placeholder_of_a_value_is_checked_not_only_the_first() {
         Err(Error::UnterminatedPlaceholder { rule: 1 })
     );
 }
+
+#[test]
+fn test_a_condition_is_written_as_the_word_it_is_read_from() {
+    for word in [
+        "on-tag",
+        "off-tag",
+        "dirty",
+        "clean",
+        "branch:feature/*",
+        "not-branch:main",
+    ] {
+        let condition: Condition = word.parse().unwrap();
+        assert_eq!(condition.to_string(), word);
+    }
+}

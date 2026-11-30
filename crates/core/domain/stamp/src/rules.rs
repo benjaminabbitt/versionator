@@ -36,6 +36,20 @@ impl Condition {
     }
 }
 
+impl std::fmt::Display for Condition {
+    /// The word `from_str` reads it back from.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Condition::OnTag => f.write_str("on-tag"),
+            Condition::OffTag => f.write_str("off-tag"),
+            Condition::Dirty => f.write_str("dirty"),
+            Condition::Clean => f.write_str("clean"),
+            Condition::Branch(glob) => write!(f, "branch:{glob}"),
+            Condition::NotBranch(glob) => write!(f, "not-branch:{glob}"),
+        }
+    }
+}
+
 impl FromStr for Condition {
     type Err = Error;
 

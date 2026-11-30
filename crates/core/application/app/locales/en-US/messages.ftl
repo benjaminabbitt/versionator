@@ -23,3 +23,6 @@ branch-exists-fix = release --force moves { $name } to HEAD, or release with --n
 invalid-name = invalid { $kind } name: { $name }
 already-there = { $path } already exists
 already-there-fix = init --force replaces { $path }
+invalid-argument = { $value } is not a { $name }: use one of { $allowed }
+custom-not-found = custom variable { $key } not found
+custom-not-found-fix = set it with versionator config custom set { $key } <value>

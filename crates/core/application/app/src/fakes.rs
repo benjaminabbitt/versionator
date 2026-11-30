@@ -34,6 +34,10 @@ pub struct World {
     /// What was asked of the publisher, in order.
     pub calls: RefCell<Vec<String>>,
     pub push_fails: bool,
+    /// The edits asked of the configuration, in order.
+    pub config_edits: RefCell<Vec<ConfigEdit>>,
+    /// The next write to the configuration finds an older generation.
+    pub config_migrates: bool,
 }
 
 pub fn snapshot(on_tag: bool, dirty: bool, commits_since: u64) -> Snapshot {
@@ -98,6 +102,8 @@ impl World {
             branches: RefCell::new(BTreeMap::new()),
             calls: RefCell::new(Vec::new()),
             push_fails: false,
+            config_edits: RefCell::new(Vec::new()),
+            config_migrates: false,
         }
     }
 
@@ -114,6 +120,7 @@ impl World {
                 history: self,
                 publisher: self,
                 updates: self,
+                config_edits: self,
             },
             cwd,
         )
@@ -321,5 +328,16 @@ impl FileUpdates for World {
                 })
             })
             .collect()
+    }
+}
+
+impl ConfigEdits for World {
+    fn edit(&self, dir: &Path, edits: &[ConfigEdit]) -> PortResult<ConfigWritten> {
+        self.config_edits.borrow_mut().extend(edits.iter().cloned());
+        Ok(ConfigWritten {
+            path: dir.join(".versionator.yaml"),
+            created: false,
+            migrated: self.config_migrates,
+        })
     }
 }

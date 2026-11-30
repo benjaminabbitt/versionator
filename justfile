@@ -313,8 +313,16 @@ docs-dev:
 docs-build:
     cd docs && npm run build
 
-# Generate command reference docs from schema
-docs-generate: build
+# Generate the command reference of the Rust build from its schema, into
+# docs/docs/commands/rust and docs/docs/templates/rust, beside the Go pages.
+docs-generate:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo build -q --manifest-path "{{TOP}}/Cargo.toml" -p versionator -p docs-generate
+    "{{TOP}}/target/debug/versionator-rs" support schema | "{{TOP}}/target/debug/docs-generate" "{{TOP}}/docs/docs"
+
+# Generate the Go build's command reference docs from its schema (docs/docs/commands/*.md)
+docs-generate-go: build
     #!/bin/zsh
     set -e
     export PATH="$(pwd)/bin:$PATH"
@@ -340,6 +348,7 @@ docs-clean:
 # (`just --justfile rust.justfile --list` shows them).
 
 rust_justfile := justfile_directory() / "rust.justfile"
+TOP := `git rev-parse --show-toplevel`
 
 # Run any recipe of rust.justfile
 rust +args:

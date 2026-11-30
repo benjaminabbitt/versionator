@@ -60,6 +60,7 @@ fn main() -> ExitCode {
             history: &git,
             publisher: &git,
             updates: &updates,
+            config_edits: &config,
         },
         cwd,
     );
@@ -71,6 +72,7 @@ fn main() -> ExitCode {
         stdout_is_terminal: io::stdout().is_terminal(),
         app: &app,
         catalogs: &catalogs::all(),
+        config_schema: versionator_config::SCHEMA,
     };
     let ended = run(&context, &mut io::stdout().lock(), &mut io::stderr().lock());
     ended.statuses.process(ended.exit)

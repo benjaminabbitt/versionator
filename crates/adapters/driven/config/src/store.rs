@@ -19,13 +19,13 @@ use crate::Error;
 pub const CONFIG_FILE: &str = ".versionator.yaml";
 
 /// The key the schema version is under.
-const SCHEMA_VERSION: &str = "schema_version";
+pub(crate) const SCHEMA_VERSION: &str = "schema_version";
 
 /// The generation of the Go program's file, which has no version.
-const GO_GENERATION: u32 = 0;
+pub(crate) const GO_GENERATION: u32 = 0;
 
 /// The current generation.
-const CURRENT: u32 = 1;
+pub(crate) const CURRENT: u32 = 1;
 
 fn layout() -> Layout<Yaml> {
     Layout::new(Yaml::default())
@@ -45,7 +45,7 @@ fn registry() -> Registry<ConfigV1> {
 /// The configuration read from the project's directory.
 #[derive(Debug)]
 pub struct ConfigFile<'a> {
-    fs: &'a dyn Fs,
+    pub(crate) fs: &'a dyn Fs,
     layout: Layout<Yaml>,
     registry: Registry<ConfigV1>,
 }

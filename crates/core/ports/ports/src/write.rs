@@ -88,3 +88,43 @@ pub trait FileUpdates {
     /// many fields of it change.
     fn plan(&self, requests: &[UpdateRequest]) -> PortResult<Vec<Rewrite>>;
 }
+
+/// A value written to the configuration, in no file format.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum ConfigValue {
+    Text(String),
+    List(Vec<ConfigValue>),
+    Map(Vec<(String, ConfigValue)>),
+}
+
+/// One change to the configuration file.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum ConfigEdit {
+    /// The value at the key path, made if it is not there.
+    Set {
+        path: Vec<String>,
+        value: ConfigValue,
+    },
+    /// The key at the path, gone; nothing when it is not there.
+    Remove { path: Vec<String> },
+}
+
+/// What a write to the configuration did.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ConfigWritten {
+    pub path: PathBuf,
+    /// The file did not exist.
+    pub created: bool,
+    /// The file was an older generation, and is now the current one.
+    pub migrated: bool,
+}
+
+/// The configuration file, edited where it stands.
+pub trait ConfigEdits {
+    /// `edits` made to the file in `dir`, which is made when it is not there.
+    /// A file of an older generation is carried to the current one first, so
+    /// what is written is always the current generation; every comment and
+    /// every key the edits do not name stays. The result must be a
+    /// configuration the settings accept, or nothing is written.
+    fn edit(&self, dir: &Path, edits: &[ConfigEdit]) -> PortResult<ConfigWritten>;
+}

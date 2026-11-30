@@ -3,11 +3,12 @@ Feature: Shell Completion Generation
   I want shell completion scripts
   So that I can tab-complete commands
 
-  @parity
+  # changed: the script is clap's, whose function is _versionator, not cobra's __start_versionator
+  @changed @assumed
   Scenario: Generate bash completion
     When I run "versionator support completion bash"
     Then the exit code should be 0
-    And the output should contain "__start_versionator"
+    And the output should contain "complete -F _versionator"
     And the output should contain "versionator"
 
   @parity

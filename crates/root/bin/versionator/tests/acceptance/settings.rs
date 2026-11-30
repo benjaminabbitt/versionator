@@ -7,9 +7,9 @@ use process_env::EnvSnapshot;
 
 /// The binary under test (default: the one cargo built for this package).
 pub const BINARY: &str = "VERSIONATOR_TEST_BINARY";
-/// A tag expression choosing the scenarios to run (default: the scenarios the
-/// Rust binary must pass, `@smoke`, the read path's `@readpath` and the write path's `@writepath`, run with
-/// `--format text`: they are written for the plain answer).
+/// A tag expression choosing the scenarios to run (default: the whole
+/// checklist, which the Rust binary must pass, run with `--format text`: the
+/// scenarios are written for the plain answer).
 pub const TAGS: &str = "VERSIONATOR_TEST_TAGS";
 /// What the chosen scenarios must do: `pass` (default), `fail` (each fails in
 /// an assertion, never in its setup) or `report` (counted, never fatal).
@@ -25,7 +25,7 @@ pub const FORMAT: &str = "VERSIONATOR_TEST_FORMAT";
 /// tab, why. The recipes tally it.
 pub const REPORT: &str = "VERSIONATOR_TEST_REPORT";
 
-const DEFAULT_TAGS: &str = "@smoke or @readpath or @writepath";
+const DEFAULT_TAGS: &str = "@smoke or @parity or @changed or @new or @bugfix";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Expect {
