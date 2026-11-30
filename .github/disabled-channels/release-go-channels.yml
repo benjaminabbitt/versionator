@@ -1,3 +1,11 @@
+# DISABLED at the Rust cutover (not deleted): this was the Go release's
+# GoReleaser job (binaries, GitHub release, Homebrew cask) and its container
+# images on ghcr.io with the VirusTotal scan. It lives outside
+# .github/workflows/, so nothing runs it. The Rust release is
+# .github/workflows/release.yml, GitHub release binaries only.
+# TODO(owner): decide each channel's fate (unpleased-dexterity; PARITY.md,
+# "Overnight decisions"): rebuild it on the Rust binaries, or retire it.
+
 name: Release
 
 # Single release pipeline, triggered when auto-release.yml pushes a v* tag on a

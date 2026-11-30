@@ -1,0 +1,145 @@
+# The only CI: on every push and pull request, on Linux every gate the justfile has (gates/gates.just's
+# fmt-check, lint-deps and test, the justfile's own build and lint, and
+# templates/os-gates.just's lint-os and check-windows); on Windows, natively,
+# build and test (the platform crates' Windows implementors run under the
+# workspace's tests, not only compile).
+#
+# A plain checkout: every dependency outside the repository is a git
+# dependency pinned by commit. The gates are in the repository (gates/).
+# If the workspace generates code with prost, add protoc to both jobs, after
+# the toolchain step:
+#   - uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
+#     with:
+#       version: "21.12"
+#       repo-token: ${{ secrets.GITHUB_TOKEN }}
+#
+# Every action is pinned to a commit, its release in the comment; every tool
+# to a version.
+
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # minute hour day-of-month month day-of-week (UTC): Mondays at 03:00.
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  TOOLS: just@1.40.0,cargo-nextest@0.9.146,cargo-deny@0.20.2
+  # TODO(owner): a full commit sha of cherenkov (no published release); the
+  # mutation job refuses to run until it is set.
+  CHERENKOV_REV: "<full commit sha of cherenkov>"
+  MUTATION_PATHS: crates
+
+jobs:
+  # VERSION must be untagged before a change merges: the release is cut by
+  # tagging VERSION's version (`v<VERSION>`), so a VERSION that already has its
+  # tag is a change that forgot to bump it (`versionator set <next>`).
+  version-guard:
+    name: Version Guard
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Fail if VERSION is already tagged
+        run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          if [ -z "$V" ]; then
+            echo "::error file=VERSION::VERSION is empty"; exit 1
+          fi
+          TAG="v${V#v}"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error file=VERSION::VERSION $V is already tagged ($TAG). Bump it (versionator set <next>) before merging."
+            exit 1
+          fi
+          echo "VERSION $V ($TAG) is not yet tagged: fine to merge."
+
+  linux:
+    name: gates (linux)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Toolchain (rust-toolchain.toml) and the Windows target
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add x86_64-pc-windows-gnu
+      - uses: taiki-e/install-action@1168f6810a3cb30a3514bf5756a3b7f0422c6df8 # v2.87.28
+        with:
+          tool: ${{ env.TOOLS }}
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - run: just rust-build
+      - run: just rust-fmt-check
+      - run: just rust-lint
+      - run: just rust lint-os
+      - run: just rust-lint-deps
+      - run: just rust-test
+      - run: just rust check-windows
+      - name: The gates' logs
+        if: failure()
+        run: shopt -s nullglob; for log in target/logs/*.log; do echo "::group::$log"; cat "$log"; echo "::endgroup::"; done
+
+  windows:
+    name: build and test (windows)
+    if: github.event_name != 'schedule'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Toolchain (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: taiki-e/install-action@1168f6810a3cb30a3514bf5756a3b7f0422c6df8 # v2.87.28
+        with:
+          tool: ${{ env.TOOLS }}
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - run: just rust-build
+      - run: just rust-test
+      - name: The gates' logs
+        if: failure()
+        run: shopt -s nullglob; for log in target/logs/*.log; do echo "::group::$log"; cat "$log"; echo "::endgroup::"; done
+
+  mutation:
+    name: mutation gate (scheduled, or on dispatch)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Toolchain (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
+        with:
+          version: "21.12"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: taiki-e/install-action@1168f6810a3cb30a3514bf5756a3b7f0422c6df8 # v2.87.28
+        with:
+          tool: ${{ env.TOOLS }}
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - name: GDB 14 or later (cherenkov's debugger)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gdb
+          gdb --version | head -n 1
+      - name: cherenkov, built from its pinned commit
+        run: |
+          case "$CHERENKOV_REV" in *[!0-9a-f]*|"") echo "set CHERENKOV_REV to a full commit sha" >&2; exit 1 ;; esac
+          cargo install --git https://github.com/benjaminabbitt/cherenkov --rev "$CHERENKOV_REV" --locked cherenkov
+      - run: just rust-mutants-paths ${{ env.MUTATION_PATHS }}
+      - name: The gate's logs
+        if: failure()
+        run: shopt -s nullglob; for log in target/logs/*.log target/logs/mutants-paths/*.txt; do echo "::group::$log"; cat "$log"; echo "::endgroup::"; done

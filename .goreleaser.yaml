@@ -1,3 +1,8 @@
+# DISABLED at the Rust cutover (not deleted): this builds the Go program, which
+# is gone, and nothing invokes it. It carries the Homebrew cask's definition.
+# TODO(owner): decide the Homebrew cask's fate (unpleased-dexterity; PARITY.md,
+# "Overnight decisions"): a cask over the Rust release archives, or retire it.
+
 # GoReleaser config — builds cross-platform static binaries and cuts a GitHub
 # Release when a v* tag is pushed. Run locally with `goreleaser release --clean`
 # (needs GITHUB_TOKEN); CI runs it via .github/workflows/release-completer.yml on tag.

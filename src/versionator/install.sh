@@ -1,3 +1,10 @@
+# DISABLED at the Rust cutover (not deleted): this downloads the Go release's
+# `versionator-<os>-<arch>` asset, which the Rust release does not publish
+# under that name, and the workflow that publishes the feature
+# (.github/workflows/publish-feature.yml) runs by hand only.
+# TODO(owner): decide the devcontainer feature's fate (unpleased-dexterity;
+# PARITY.md, "Overnight decisions"): install the Rust release's archive
+# (the suite's install.sh), or retire the feature.
 #!/bin/bash
 set -e
 

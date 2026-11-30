@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// TODO(owner): the Go program's generator, kept until the Go pages go; `just docs-generate`
+// (the docs-generate binary) writes the Rust pages under docs/docs/commands/rust.
 /**
  * Schema-driven documentation generator for versionator
  *

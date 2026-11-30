@@ -13,8 +13,7 @@
     "write-translations": "docusaurus write-translations",
     "write-heading-ids": "docusaurus write-heading-ids",
     "typecheck": "tsc",
-    "generate": "node scripts/generate-command-docs.js",
-    "prebuild": "npm run generate"
+    "generate": "node scripts/generate-command-docs.js"
   },
   "dependencies": {
     "@docusaurus/core": "3.9.2",

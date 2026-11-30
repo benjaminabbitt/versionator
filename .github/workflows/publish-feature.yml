@@ -1,9 +1,11 @@
 name: Publish Devcontainer Feature
 
+# DISABLED at the Rust cutover (not deleted): it no longer runs on a tag, and
+# its job is off even by hand, because the feature's install.sh downloads the
+# Go release's assets, which the Rust release does not publish.
+# TODO(owner): decide the devcontainer feature's fate (unpleased-dexterity;
+# PARITY.md, "Overnight decisions"); then turn the tag trigger and the job back on.
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       version:
@@ -13,6 +15,7 @@ on:
 
 jobs:
   publish:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

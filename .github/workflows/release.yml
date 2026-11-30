@@ -1,0 +1,52 @@
+# The release, on a pushed `v*` tag: ctxloom/ci's reusable binaries workflow
+# builds the binary (Cargo.toml's release profile) for linux-x86_64,
+# windows-x86_64, macos-arm64 and macos-x86_64, each stripped NEXT TO its debug
+# file (`just rust-release-package <os>`), archived as `<name>.tar.gz`
+# (`<name>.zip` on Windows). Its reusable release workflow then adds install.sh
+# and install.ps1 (defaults set to this repository and `versionator`), writes
+# SHA256SUMS and creates the GitHub release; only that job may write the
+# repository's contents. A person cuts it: `just rust-set-version <v>`, commit,
+# push the tag `v<v>`; a tag that is not VERSION's is refused before anything is
+# built. This is the suite's flow (ctxloom's release.yml): no auto-tag on merge.
+#
+# `workflow_dispatch` builds the same files and uploads them as the run's
+# artifacts, and creates NO release.
+#
+# TODO(owner): the other channels the Go release had (Homebrew cask, container
+# images on ghcr.io, the devcontainer feature, `go install`) are disabled, not
+# deleted: see .github/disabled-channels/ and PARITY.md, "Overnight decisions".
+
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  binaries:
+    uses: ctxloom/ci/.github/workflows/binaries.yml@fa01764571615bd3174313e84631bdd5c13a02e6 # main 2026-11-12
+    with:
+      bin: versionator
+      profile: release
+      build-recipe: rust-release-binary
+      package-recipe: rust-release-package
+      # versionator is built from this repository's own source: no
+      # setup-versionator step.
+      versionator-version: ""
+      protoc-version: ""
+
+  release:
+    needs: [binaries]
+    permissions:
+      contents: write # the release job alone creates the release
+    uses: ctxloom/ci/.github/workflows/release.yml@fa01764571615bd3174313e84631bdd5c13a02e6 # main 2026-11-12
+    with:
+      bin: versionator
+      ci-ref: fa01764571615bd3174313e84631bdd5c13a02e6
+      # Four archives and four debug files.
+      expected-files: 8

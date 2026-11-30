@@ -34,16 +34,13 @@ jobs:
           cache: 'npm'
           cache-dependency-path: docs/package-lock.json
 
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
+      - name: Toolchain (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
 
-      - name: Build versionator
-        run: |
-          go build -o versionator .
-          echo "$PWD" >> $GITHUB_PATH
+      - uses: extractions/setup-just@v2
+
+      - name: Generate the command reference from the Rust binary
+        run: just docs-generate
 
       - name: Install dependencies
         working-directory: docs
