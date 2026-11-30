@@ -39,9 +39,9 @@ fn test_the_pages_are_the_command_reference_and_the_variables_page() {
     assert_eq!(
         paths,
         [
-            "commands/rust/bump.md",
-            "commands/rust/index.md",
-            "templates/rust/variables.md"
+            "commands/bump.md",
+            "commands/index.md",
+            "templates/variables.md"
         ]
     );
 }
