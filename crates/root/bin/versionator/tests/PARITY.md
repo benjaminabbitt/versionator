@@ -1,5 +1,11 @@
 # Parity checklist
 
+> History. The Go build this checklist was written against is gone (the cutover
+> commit deleted its tree; it remains in git history at that commit's parent), so
+> the Go reference run (`rust-parity-go`) and every mention of the Go binary below
+> describe how the rewrite was proved, not something that runs. The checklist
+> itself is the Rust binary's acceptance suite.
+
 The Go build's acceptance suite is the Rust rewrite's behavioural checklist.
 Its 15 feature files (`tests/acceptance/features`, 199 scenarios once the
 emit outline's 16 examples are counted) are copied to `../features/`, tagged,
