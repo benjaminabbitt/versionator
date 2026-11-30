@@ -11,13 +11,13 @@ the old behaviour.
 
 | What | How |
 |---|---|
-| The workspace gate | `just rust-test` runs the `@smoke`, `@readpath` and `@writepath` scenarios against `versionator-rs` with `--format text`: the read path (`output version`, `output ci`, `output emit`, `config vars`) must pass, the rest of the checklist is not part of it, so the gate stays green while the other commands are filled in. |
+| The workspace gate | `just rust-test` runs the whole checklist (`@smoke`, `@parity`, `@changed`, `@new` and `@bugfix`) against `versionator-rs` with `--format text`, and every scenario must pass. |
 | The harness against the Go build | `just rust-parity-go` builds `bin/versionator` with the root justfile, requires every `@parity` scenario to pass and every `@bugfix` scenario to fail in an assertion. |
-| How far the rewrite is | `just rust-parity-rs` runs every scenario against `versionator-rs`, counts them (`target/parity/rs.tsv`) and never fails. |
+| The count | `just rust-parity-rs` runs every scenario against `versionator-rs` in report mode, counts them (`target/parity/rs.tsv`) and never fails; the gate above is the same set, fatal. |
 
 The harness reads its settings from the environment (`tests/acceptance/settings.rs`):
 `VERSIONATOR_TEST_BINARY` (the binary; default: the cargo-built `versionator-rs`),
-`VERSIONATOR_TEST_TAGS` (a tag expression; default `@smoke or @readpath or @writepath`),
+`VERSIONATOR_TEST_TAGS` (a tag expression; default `@smoke or @parity or @changed or @new or @bugfix`),
 `VERSIONATOR_TEST_EXPECT` (`pass`, `fail` or `report`),
 `VERSIONATOR_TEST_FORMAT` (`text` or `json`: put `--format <it>` before every
 `versionator` call, so scenarios written once also run against a binary that
@@ -28,14 +28,14 @@ scenario's end).
 
 | Tag | Meaning | Scenarios |
 |---|---|---|
-| `@parity` | Same behaviour as the Go build; passes against it. | 132 |
-| `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 72 (53 rewritten from Go, 19 written new) |
+| `@parity` | Same behaviour as the Go build; passes against it. | 131 |
+| `@changed` | The new CLI form; the Rust expectation is written, the Go build does not meet it. | 73 (54 rewritten from Go, 19 written new) |
 | `@bugfix` | A known Go bug (five, and a read that creates the VERSION file); expected to fail against the Go build. | 11 |
-| `@new` | Behaviour the Go build does not have. | 52 |
+| `@new` | Behaviour the Go build does not have. | 64 |
 | `@readpath` | Runs only `output version`, `output ci`, `output emit` and `config vars`, with the other tags; part of the workspace gate. | 99 |
-| `@writepath` | Runs only the read path's commands and `set`, `bump`, `release`, `release push` and `init`; part of the workspace gate. | 200 |
+| `@writepath` | Runs only the read path's commands and `set`, `bump`, `release`, `release push` and `init`; part of the workspace gate. | 212 |
 | `@smoke` | The harness's own check that it is wired to a binary. | 1 |
-| `@assumed` | A name or value is still a guess (see the command mapping), or an overnight decision below covers it. | 51 |
+| `@assumed` | A name or value is still a guess (see the command mapping), or an overnight decision below covers it. | 64 |
 | `@slow` | Slow in the Go suite; kept. | 1 |
 
 Go scenarios: 128 ported, 53 changed, 18 dropped (199). No scenario is
@@ -69,8 +69,8 @@ and uses a bare VERSION with the prefix in config.
 ## Command mapping
 
 `settled` is in a recorded decision or the plan; `assumed` is this checklist's
-guess, and `@assumed` marks the scenarios that use it. Nothing below is
-implemented yet.
+guess, and `@assumed` marks the scenarios that use it. Every row is
+implemented and every scenario of the checklist passes against `versionator-rs`.
 
 | Go | Rust | |
 |---|---|---|
@@ -104,6 +104,13 @@ implemented yet.
 | a prefixed VERSION keeps its prefix | with no configured prefix it renders bare, with a warning and the fix that rewrites VERSION bare | settled |
 | the metadata rules | the default template's rules are `g<short hash>` (off the tag, or dirty on it) and the datetime (dirty); there is no `+dirty` rule; removing them (`stamp.metadata: []` assumed) leaves `dev.<count>` alone; JSON always carries `dirty` | rules settled; their spelling assumed |
 | `output version\|emit`, `config custom\|vars\|prefix`, `init`, `support schema\|completion`, `release`, `bump` and its levels | unchanged | assumed |
+| `config prefix set\|enable\|disable\|status`, `v` or `V` only | `enable` writes `prefix: v`, `disable` writes `prefix: ""`; `status` prints `ENABLED (v)` or `DISABLED` | settled |
+| `config prerelease\|metadata`: `set`, `clear`, `status` | the same three, writing the VERSION file and the configured updates; `stable`, `template`, `enable` and `disable` are gone with the stable/generated switch | settled |
+| the stamp's rules have no command | `config stamp list\|add\|remove\|reset`: a target (`prerelease` or `metadata`), conditions (`--when`, repeatable), a value | assumed |
+| `dirty`, `release.branch`, the release templates and `updates` have no command | `config dirty set\|status`, `config release branch\|set\|status`, `config updates list\|add\|remove` | assumed |
+| `support completion` is cobra's (`__start_versionator`) | clap's: the bash function is `_versionator` (`@changed`) | assumed |
+| `support schema` lists `increment` as a subcommand | it is the positional's value, so `"name": "increment"` is still there; `--config` prints the JSON Schema of the schema-1 configuration; always JSON | assumed |
+| the Go docs generator (node) | `docs-generate` (Rust, from the schema on stdin) writes `docs/docs/commands/rust/` and `docs/docs/templates/rust/`, each page marked generated; the Go pages stay (`just docs-generate`, `just docs-generate-go`) | settled |
 
 Output wording (`not clean`, `already exists`, `unsupported`, `Would bump`) is
 carried over as written: Rust messages come from Fluent catalogs and the
@@ -402,4 +409,19 @@ Go's behaviour where nothing else decided. Each scenario they touch is
 | The multi-line value of a GitHub Actions output | heredoc form; refuse | Known gap: values are written as `name=value`; a value with a newline is not delimited. No value versionator makes has one. |
 | `release` and Cargo.lock | sync; leave | Leave: only the configured fields are edited. |
 | `latest_tag` in JSON | bare version; tag name | Both: `latest_tag` is the tag as git names it, `latest_version` the version it names. |
+
+## Overnight decisions, phase 5
+
+| Question | Options | Choice and reason |
+|---|---|---|
+| What a config write does to a Go-era file | refuse; write beside it; carry it to schema 1 | Carry it to schema 1 in the same edit, as edits to its own text (the keys that became others are replaced, a key nothing models stays, comments stay), and say so. No backup file: the file is in git, and a backup would make the tree dirty. |
+| Where the configuration is written | the working directory; beside VERSION | Beside the VERSION file when one is found, else the working directory. |
+| A configuration an edit would make invalid | write it; refuse | Refuse (48) and write nothing: the result must load. |
+| What a `config stamp add` writes | the new rule; the target's whole list | The whole list, defaults included: a given list replaces the defaults, so the new rule alone would drop them. |
+| `config prerelease enable\|disable\|stable\|template` | keep; remove | Removed with the model they belonged to. |
+| `config custom get` of a name that is not set | empty; refuse | Refuse (48), "not found"; `delete` of one is fine. |
+| The order of `config custom list` | file order; sorted | Sorted by name (the file is read as a map). |
+| The completion scripts' program name | the binary's (`versionator-rs`); `versionator` | `versionator`: the scripts are for the name the program is installed under at cutover. |
+| The Go docs generator | rewrite in node; Rust | Rust, reading the schema from stdin; the node script is left as it is. |
+| The gate kit | copy as is; adapt | The kit at 5182f21, with two deviations written in `gates/README.md`: the Rust recipes' file is `rust.justfile`, and `go.mod` and `go.sum` are removed from the throwaway tree before cherenkov runs (it picks Go for a directory with a go.mod). |
 

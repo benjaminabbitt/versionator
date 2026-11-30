@@ -1,3 +1,5 @@
+version = 1
+
 # Vendored dependencies and build output are not ours to deduplicate.
 [scan]
 exclude = [
