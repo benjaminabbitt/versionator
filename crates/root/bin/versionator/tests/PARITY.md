@@ -425,3 +425,32 @@ Go's behaviour where nothing else decided. Each scenario they touch is
 | The Go docs generator | rewrite in node; Rust | Rust, reading the schema from stdin; the node script is left as it is. |
 | The gate kit | copy as is; adapt | The kit at 5182f21, with two deviations written in `gates/README.md`: the Rust recipes' file is `rust.justfile`, and `go.mod` and `go.sum` are removed from the throwaway tree before cherenkov runs (it picks Go for a directory with a go.mod). |
 
+## Overnight decisions, phase 6 (the cutover)
+
+| Question | Options | Choice and reason |
+|---|---|---|
+| The release flow | the Go GoReleaser flow; the suite's | The suite's (ctxloom's `release.yml`): ctxloom/ci's reusable `binaries.yml` and `release.yml`, pinned at fa01764, on a pushed `v*` tag: archives and debug files for linux-x86_64, windows-x86_64, macos-arm64 and macos-x86_64, `install.sh`, `install.ps1` and `SHA256SUMS`. A tag that is not VERSION's is refused before anything is built. |
+| Auto-tag on merge | keep the Go `auto-release.yml`; drop | Dropped: the suite does not do it (ctxloom's release is cut by a person). The Version Guard stays, as a job of `rust-ci.yml`: a pull request whose VERSION is already tagged fails. |
+| How versionator versions itself | a Go-era config; `updates:` in a schema-1 config | `.versionator.yaml` (schema 1) writes the version into the binary's crate (`updates:`); `just rust-set-version <v>` runs the repository's own binary (`versionator set`). VERSION is 2.0.0, written by it; the owner tags `v2.0.0`. |
+| What names the release files | the stamp; the crate's version | `versionator --format json version` (`.version`), the crate's version: ctxloom/ci's package step runs `<bin> version --format json` and the pinned `binaries.yml` has no input for another command, so `version` is a command (`@new`, in `smoke.feature`). |
+| The binary's name | `versionator-rs`; `versionator` | `versionator`; the acceptance harness's default binary is the cargo-built one. |
+| The scheduled mutation job | none; the kit's | The kit's `mutation` job in `rust-ci.yml` (weekly, and on dispatch); `CHERENKOV_REV` is a placeholder the job refuses to run with. |
+| reprise in CI | add; leave | Left out: rust-support's `ci.yml` does not run it, and reprise has no published release to install. It stays a pre-commit gate and `just rust-reprise`. |
+| The Go-era channels | delete; replace; disable | Disabled, not deleted, each with a `TODO(owner)` at its file: the Homebrew cask (`.goreleaser.yaml`), the container images (`Containerfile`, and the job in `.github/disabled-channels/release-go-channels.yml`), the devcontainer feature (`src/versionator/`, `publish-feature.yml`, manual only and its job off). `go install github.com/benjaminabbitt/versionator` ends with `go.mod`: the module is gone, and no flag can keep it. Options for each are below. |
+| The website | rewrite every page; swap the generated and the entry pages | The command reference and the variables page are the binary's (`just docs-generate`; `docs.yml` builds with the Rust binary), and the installation, quick-start, intro and configuration pages are rewritten. The concept, integration, templates and shell-completion pages are still the Go-era text: they need an owner read, page by page. |
+| The development container | keep Go; Rust | Rust: the toolchain `rust-toolchain.toml` names, just, nextest, deny, lefthook and gdb. |
+| `setup-versionator` | here; ctxloom/ci | It is not in this repository: it is ctxloom/ci's, and its `versionator-version` input defaults to the Go-era 0.3.0. It must install the Rust binary once a release exists. |
+| `AGENTS.md` and the ctxloom-managed agent files | rewrite; leave | Left: ctxloom generates them, and they still carry the Go guidelines. Regenerate them (the profiles name the Go development fragments). |
+| `reprise` and the Go sources | keep scanning the Go tree | The Go tree is gone: scans cover the crates, and the docs generator's output is excluded. |
+
+### The channels, and what each could become
+
+| Channel | State now | Options |
+|---|---|---|
+| GitHub release binaries | new: `release.yml` | None to decide: it is the suite's. |
+| Homebrew cask | disabled (`.goreleaser.yaml`) | A cask in a tap over the Rust archives (a small workflow on release); or retire it. |
+| Container images (ghcr.io) | disabled (`Containerfile`, `.github/disabled-channels/`) | Build `FROM scratch` from the linux archive in a job after the release; or retire them. |
+| Devcontainer feature | disabled (`src/versionator/install.sh`, `publish-feature.yml`) | Make `install.sh` fetch the release archive (the suite's installer does) and turn the publish job on; or retire the feature. |
+| `go install` | ends with the Go module | `cargo install --git https://github.com/benjaminabbitt/versionator versionator` replaces it; nothing to keep. |
+| crates.io | not published (`publish = false` everywhere) | Out of scope: undecided. |
+
