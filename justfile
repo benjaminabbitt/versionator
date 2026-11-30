@@ -313,8 +313,8 @@ docs-dev:
 docs-build:
     cd docs && npm run build
 
-# Generate the command reference of the Rust build from its schema, into
-# docs/docs/commands/rust and docs/docs/templates/rust, beside the Go pages.
+# Generate the command reference from the binary's schema: docs/docs/commands
+# and docs/docs/templates/variables.md.
 docs-generate:
     #!/usr/bin/env bash
     set -euo pipefail

@@ -9,8 +9,8 @@ exclude = [
     "bin/**",
     "railroad/**",
     "target/**",
-    "docs/docs/commands/rust/**",
-    "docs/docs/templates/rust/**",
+    "docs/docs/commands/**",
+    "docs/docs/templates/variables.md",
 ]
 
 [report]

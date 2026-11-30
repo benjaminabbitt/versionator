@@ -1,20 +1,19 @@
 # Versionator
 
-A semantic version management CLI tool that manages versions in a plain text `VERSION` file.
+A semantic version management CLI that keeps a version in a plain text `VERSION` file and stamps, bumps, releases and embeds it.
 
 **Documentation:** https://benjaminabbitt.github.io/versionator/
 
 ## Features
 
-- **Single source of truth**: Plain text VERSION file
-- **SemVer 2.0.0 compliant**: Full support for pre-release and build metadata
-- **Deliberate version control**: Explicit `major`/`minor`/`patch` commands for teams who prefer manual versioning
-- **Auto-bump available**: Optional commit message parsing via `bump` command (+semver: tags or Conventional Commits)
-- **Code embedding**: Generate version constants for 10+ languages
-- **CI/CD integration**: Output version variables for GitHub Actions, GitLab CI, etc.
-- **Git integration**: Create tags and release branches
-- **Manifest sync**: Keep `Cargo.toml`, `package.json`, `Chart.yaml`, ... versions in sync with VERSION (`updates:` in `.versionator.yaml`), editing only the version value
-- **Tracked-only dirtiness**: `dirty.ignoreUntracked: true` (or `--ignore-untracked`) makes `{{Dirty}}` mean what `git describe --dirty` means
+- **Single source of truth**: a plain text `VERSION` file, bare SemVer 2.0.0
+- **A stamp for every build**: `versionator output version` prints `v1.2.3` on a clean tag and `v1.2.4-dev.5+g1a2b3c4` past it (with the UTC datetime in the metadata when the tree is dirty), in the shape setuptools_scm uses, in SemVer
+- **Deliberate or automatic bumps**: `bump minor increment`, or `bump` alone to read the commits since the latest tag (`+semver:` markers, Conventional Commits); counted from the tag, so running it twice changes nothing
+- **Releases**: `release` commits VERSION and the files it syncs, tags `v<version>` and makes the release branch; `release push` sends the tag and the branch in one atomic push
+- **Manifest sync**: `updates:` in `.versionator.yaml` writes the version into `package.json`, `Cargo.toml`, `Chart.yaml`, ... editing only the version value, comments and layout kept
+- **Code embedding**: `output emit` generates version constants for 18 formats
+- **CI/CD integration**: `output ci` prints variables for GitHub Actions, GitLab CI, Azure, CircleCI, Jenkins and the shell
+- **A configuration its commands edit**: `config prefix`, `custom`, `stamp`, `dirty`, `release`, `updates`; the file keeps its comments
 
 ## Language Support
 
@@ -46,14 +45,17 @@ Full documentation: **https://benjaminabbitt.github.io/versionator/**
 
 ## Quick Install
 
-```bash
-# Linux (x64)
-curl -LO https://github.com/benjaminabbitt/versionator/releases/latest/download/versionator-linux-amd64.tar.gz
-tar xzf versionator-linux-amd64.tar.gz
-sudo mv versionator-linux-amd64 /usr/local/bin/versionator
+Each release is a GitHub release with archives for Linux, macOS and Windows,
+an `install.sh` and `install.ps1`, and `SHA256SUMS`:
 
-# Or use container (Docker/Podman)
-docker run --rm -v $(pwd):/workspace ghcr.io/benjaminabbitt/versionator version
+```bash
+curl -fsSL https://github.com/benjaminabbitt/versionator/releases/latest/download/install.sh | sh
+```
+
+Or build it from source (`rust-toolchain.toml` names the toolchain):
+
+```bash
+cargo install --path crates/root/bin/versionator
 ```
 
 See [Installation](https://benjaminabbitt.github.io/versionator/installation) for all platforms.
@@ -61,20 +63,21 @@ See [Installation](https://benjaminabbitt.github.io/versionator/installation) fo
 ## Quick Start
 
 ```bash
-versionator init        # Create VERSION file (0.0.1)
-versionator patch +     # 0.0.1 -> 0.0.2  (aliases: increment, inc, +)
-versionator release     # Create tag v0.0.2
+versionator init                    # a VERSION file (0.0.1)
+versionator bump patch increment    # 0.0.1 -> 0.0.2
+versionator release                 # commit VERSION, tag v0.0.2, branch release/v0.0.2
+versionator output version          # the stamp: v0.0.2 on the tag
 ```
 
-## The Rust rewrite (`versionator-rs`)
+Off a terminal the answer is JSON. In a script ask for the plain text:
 
-Off a terminal the Rust build answers in JSON; in a script ask for the plain
-text:
-
-```sh
-VERSION=$(versionator-rs --format text output version)
-eval "$(versionator-rs --format text output ci --provider shell)"
+```bash
+VERSION=$(versionator --format text output version)
+eval "$(versionator --format text output ci --provider shell)"
 ```
+
+`--detailed-exitcode` makes a success exit 16; failures exit 32-47 and refusals
+(a command that cannot be done in this state, or a usage error) 48-63.
 
 To check the stamp from a git hook, run it from lefthook (there is no
 `init hook`):
@@ -86,6 +89,22 @@ pre-push:
     version:
       run: versionator --format text output version
 ```
+
+## From the Go version
+
+The configuration of the Go program (`.versionator.yaml` with no
+`schema_version`) is read as it was and carried to schema 1 when a `config`
+command writes it. Template variables are snake_case now
+(`{{major_minor_patch}}`); the old names still render, with a warning. See
+[tests/PARITY.md](crates/root/bin/versionator/tests/PARITY.md) for every
+change and the decision behind it.
+
+## Building
+
+Everything goes through `just`: `just rust-build`, `just rust-test` (unit tests and
+the acceptance checklist), `just rust-lint`, `just rust-mutants-paths crates`.
+`just rust-set-version <v>` writes a version with this repository's own binary,
+and the tag `v<v>` cuts the release (`.github/workflows/release.yml`).
 
 ## About This Project
 

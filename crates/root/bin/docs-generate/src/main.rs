@@ -3,8 +3,7 @@
 //!
 //!     versionator support schema | docs-generate docs/docs
 //!
-//! Pages go under `<docs>/commands/rust/` and `<docs>/templates/rust/`, beside
-//! the Go program's generated pages and never over them.
+//! Pages go to `<docs>/commands/` and `<docs>/templates/variables.md`.
 
 mod render;
 

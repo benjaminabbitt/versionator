@@ -1,186 +1,51 @@
-# Go Development Guidelines
+# versionator
 
-If `CLAUDE.project.md` exists, it supplements/overrides these guidelines.
+A semantic-version CLI: a `VERSION` file, a stamp for every build, bumps from
+commits, releases, and the version written into other files. A Rust
+workspace in the suite's hexagonal layout; `crates/root/bin/versionator/tests/PARITY.md`
+is the history of the rewrite from Go and the decisions in it.
 
----
+## Commands
 
-## TDD
-- Red → Green → Refactor
-- Test naming: `Test<Action>_<Condition>_<Result>` (PascalCase)
-- Verify test fails before implementing
-- Unit tests: `*_test.go` co-located
-- Integration tests: `tests/integration/` or build tags
-- Acceptance tests: `tests/acceptance/features/*.feature` (godog)
-- Mark slow tests: `//go:build slow`
-- Build and run actual binaries for acceptance tests
+Everything goes through `just` (the root `justfile` forwards to `rust.justfile`; ltk redirects raw tools):
 
-## Tooling
-- Test: `testing` (stdlib)
-- Acceptance: godog (Gherkin)
-- Lint: golangci-lint
-- Format: gofmt/goimports
-- Logging: zap
-- Tasks: just
-- Git hooks: lefthook
+- `just rust-build`, `rust-fmt`, `rust-fmt-check`, `rust-lint` (clippy, OS, fixture and architecture gates), `rust-lint-deps` (cargo-deny)
+- `just rust-test`: unit tests and the whole acceptance checklist against the built binary
+- `just rust-test-pkg <crate>...`: the quick loop
+- `just rust-mutants-paths <dir>...` (cherenkov over the committed tree), `rust-mutants-staged`
+- `just rust-reprise`: duplicate groups under `crates/` and the drift gate
+- `just rust-set-version <v>`: write VERSION and the binary's crate version with this repository's own binary; then commit and tag `v<v>`
+- `just docs-generate`: the command reference, from `versionator support schema`
 
-```justfile
-TOP := `git rev-parse --show-toplevel`
+Builds, tests and mutation runs go through steve (the machine's make jobserver);
+check `uptime` before a mutation run and wait while the 1-minute load is above the core count.
 
-test:
-    go test {{TOP}}/...
+## Layout
 
-lint:
-    golangci-lint run {{TOP}}/...
+`crates/<ring>/<role>/<crate>`: the ring and role are the architecture (`arch-rules.toml`).
 
-fmt:
-    gofmt -w {{TOP}}
-    goimports -w {{TOP}}
-```
+- `core/domain`: `version` (SemVer parse and arithmetic), `commits` (what a commit asks of the version), `stamp` (the build's version), `emit` (Mustache templates, formats, CI providers). Pure: no clock, file, process or environment.
+- `core/ports`: the traits the application needs (repository, files, config, CI output, history, publisher, file updates, config edits).
+- `core/application/app`: one use case per command; `fakes` (feature `test-support`) is the fake of every port.
+- `adapters/driven`: `git` (the git CLI), `version-file`, `config` (`.versionator.yaml` through tidemark), `ci-env`, `file-updates` (JSON, YAML, TOML edited in place).
+- `adapters/driving/cli`: clap tree, rendering, exit codes. `root/bin/versionator`: the composition root (and the acceptance harness in `tests/`); `root/bin/docs-generate`.
 
-```yaml
-# lefthook.yml
-pre-commit:
-  parallel: true
-  commands:
-    lint:
-      run: golangci-lint run
-    format:
-      run: gofmt -l . | grep -q . && exit 1 || exit 0
-    test:
-      run: go test ./...
-```
+## Rules
 
-## Structure
-```
-project/
-├── cmd/app/main.go
-├── internal/
-│   ├── logmsg/messages.go
-│   ├── errmsg/messages.go
-│   └── module/
-│       ├── module.go
-│       └── module_test.go
-├── tests/
-│   ├── integration/
-│   └── acceptance/features/
-├── .devcontainer/
-├── lefthook.yml
-├── justfile
-└── go.mod
-```
+- Tests go beside the code in `foo.test.rs` (`#[cfg(test)] #[path = "foo.test.rs"] mod tests;`), named for the requirement; write them first and watch them fail.
+- Diagnostics are coded (`coded-diagnostic`): every error and warning has a code, args, and a message in the crate's `locales/en-US/messages.ftl`; a `-fix` message says what to do. No `anyhow`, `thiserror`, `tracing`.
+- No branching on strings; error messages are constants or catalog entries. Messages the user reads live in the catalogs.
+- The core reads no clock, file, process or environment: ports. Files go through the file-system seam; the environment is read once, at the composition root.
+- Edits to other tools' files are lossless (tidemark): never rewrite a file whole to change a key.
+- A tag or branch name reaches git as a full ref or after `--`, never where git would read an option. Never amend, never `--no-verify`.
+- Exit codes: 0 success, 16-31 detailed successes, 32-47 failures, 48-63 refusals. JSON when stdout is not a terminal; `--format text` for scripts.
+- Duplicates: reuse before writing; a deliberate one carries `// reprise:accept-drift: <why>`.
+- Cross-repository dependencies are git dependencies pinned by full commit; no `path` to another repository, no patched lock committed.
 
-## Error Constants
-```go
-// errmsg/messages.go
-package errmsg
+## The acceptance checklist
 
-const DivideByZero = "cannot divide by zero"
+`crates/root/bin/versionator/features/*.feature` drives the binary as a black box (`VERSIONATOR_TEST_BINARY`, `VERSIONATOR_TEST_TAGS`, `VERSIONATOR_TEST_FORMAT`, `VERSIONATOR_TEST_EXPECT`). Tags: `@parity` (unchanged from Go), `@changed`, `@new`, `@bugfix`, `@assumed` (a name or value an owner decision still covers). A change of behaviour changes a scenario in the same commit.
 
-// usage: return 0, errors.New(errmsg.DivideByZero)
-// test: if err.Error() != errmsg.DivideByZero { t.Errorf(...) }
-```
+## Releases
 
-## Log Messages
-```go
-// logmsg/messages.go
-package logmsg
-
-const UserCreated = "user_created"
-
-// usage: logger.Info(logmsg.UserCreated, zap.String("username", u))
-```
-
-## IoC Pattern
-```go
-// Testing constructor - accepts interfaces
-func NewUserService(repo UserRepository, logger *zap.Logger) *UserService {
-    return &UserService{repo: repo, logger: logger}
-}
-
-// Default factory - exclude from coverage
-func NewUserServiceDefault(db *Database) *UserService { // nolint:unused
-    logger, _ := zap.NewProduction()
-    return NewUserService(NewSQLUserRepository(db), logger)
-}
-```
-
-- Define interfaces for dependencies
-- Testing constructor accepts all deps
-- Default factory excluded from coverage (tested via integration)
-
-## Error Handling
-- Return `error` as last value
-- Wrap: `fmt.Errorf("context: %w", err)`
-- Check immediately, fail fast
-- Specific error types
-- Log with context, not just message
-- Document expected errors
-
-## Concurrency
-- Channels for communication
-- `sync.Mutex` for shared state
-- `sync.WaitGroup` for goroutine coordination
-- `context.Context` for cancellation
-- Document lock ordering
-- Minimal lock hold times
-
-## Code Quality
-- Fix all golangci-lint warnings
-- Low coupling, high cohesion
-- Small, focused functions
-- Composition over inheritance
-- Markers: `TODO`, `FIXME`, `NOTE`, `HACK`
-- Coverage target: >80%
-- No file creation unless necessary
-- No progress docs in code
-
-## Review Perspectives
-- Domain: business logic correct?
-- Concurrency: races? sync? deadlocks?
-- Security: validation? injection? TOCTOU?
-- Readability: clear? documented?
-- Architecture: testable? separation?
-
-## Pre-commit
-- golangci-lint, gofmt, go test
-- Fix all issues before commit
-- `--no-verify` only for WIP feature branches
-
-## Security
-- No secrets in code (use env vars)
-- Validate external input
-- Parameterized queries
-- Keep deps updated
-- Least privilege
-
-## Performance
-- Profile before optimizing
-- Document requirements in tests
-- Use appropriate data structures
-- State algorithmic complexity
-- Consider allocation patterns
-
-## Workarounds
-When stuck, present options:
-1. Fix properly (estimate effort)
-2. Workaround (document trade-offs)
-3. Disable test (document why)
-4. Alternative approach
-
-Document decision and reasoning.
-
-## Communication
-- State limitations immediately
-- Ask when ambiguous
-- Lead with key info
-- Test before complete
-- Direct, no sycophancy
-
-## Questions to Ask
-New feature: acceptance criteria? performance reqs? error cases? security? logging? dependencies? testing?
-Design: dependencies? interfaces? context to log? error conditions?
-Problems: fix vs workaround? pros/cons? tech debt impact?
-
-## MCP Servers
-- Task tracking: taskloom (`taskloom tasks list`)
-- Check availability before use
+A person cuts a release: `just rust-set-version <v>`, commit, push the tag `v<v>` (`release.yml` refuses a tag that is not VERSION's). CI's Version Guard fails a pull request whose VERSION is already tagged. Agents prepare the bump and the pull request; they do not tag.

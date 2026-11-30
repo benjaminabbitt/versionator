@@ -33,7 +33,7 @@ fn page<'a>(pages: &'a [(PathBuf, String)], name: &str) -> &'a str {
 }
 
 #[test]
-fn test_the_pages_go_under_rust_folders_beside_the_go_ones() {
+fn test_the_pages_are_the_command_reference_and_the_variables_page() {
     let pages = pages(&schema()).unwrap();
     let paths: Vec<String> = pages.iter().map(|(p, _)| p.display().to_string()).collect();
     assert_eq!(
