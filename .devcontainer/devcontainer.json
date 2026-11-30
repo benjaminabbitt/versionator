@@ -12,27 +12,13 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "golang.go",
         "ms-vscode.vscode-json",
         "redhat.vscode-yaml",
-        "ms-vscode.makefile-tools",
-        "vscjava.vscode-java-pack",
+        "tamasfe.even-better-toml",
+        "nefrob.vscode-just-syntax",
         "rust-lang.rust-analyzer"
       ],
       "settings": {
-        "go.toolsManagement.checkForUpdates": "local",
-        "go.useLanguageServer": true,
-        "go.gopath": "/go",
-        "go.goroot": "/usr/local/go",
-        "go.lintTool": "golangci-lint",
-        "go.formatTool": "goimports",
-        "java.home": "/usr/lib/jvm/java-21-amazon-corretto",
-        "java.configuration.runtimes": [
-          {
-            "name": "JavaSE-21",
-            "path": "/usr/lib/jvm/java-21-amazon-corretto"
-          }
-        ],
         "rust-analyzer.server.path": "rust-analyzer",
         "rust-analyzer.checkOnSave.command": "clippy",
         "terminal.integrated.defaultProfile.linux": "zsh",
@@ -45,14 +31,6 @@
     }
   },
   "forwardPorts": [],
-  "postCreateCommand": "just fix-perms && pwd && go mod download && just build",
-  "remoteUser": "developer",
-  "mounts": [
-    "source=versionator-gomod-cache,target=/go/pkg/mod,type=volume"
-  ],
-  "containerEnv": {
-    "GOPATH": "/go",
-    "GOROOT": "/usr/local/go",
-    "GOCACHE": "/go/.cache"
-  }
+  "postCreateCommand": "just rust-build && just rust-hooks-install",
+  "remoteUser": "developer"
 }
