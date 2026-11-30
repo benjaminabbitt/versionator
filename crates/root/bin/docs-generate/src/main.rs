@@ -1,7 +1,7 @@
 //! `docs-generate`: the command reference pages, from the schema that
-//! `versionator-rs support schema` prints.
+//! `versionator support schema` prints.
 //!
-//!     versionator-rs support schema | docs-generate docs/docs
+//!     versionator support schema | docs-generate docs/docs
 //!
 //! Pages go under `<docs>/commands/rust/` and `<docs>/templates/rust/`, beside
 //! the Go program's generated pages and never over them.

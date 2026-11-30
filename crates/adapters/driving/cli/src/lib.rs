@@ -107,6 +107,7 @@ fn dispatch(
         Some(("bump", leaf)) => run_with(leaf).bump(out, err),
         Some(("release", leaf)) => run_with(leaf).release(out, err),
         Some(("init", leaf)) => run_with(leaf).init(out),
+        Some(("version", leaf)) => run_with(leaf).program_version(context.version, out),
         Some(("config", config)) => match config.subcommand() {
             Some(("vars", leaf)) => run_with(leaf).vars(out, err),
             Some((group, group_matches)) => match group_matches.subcommand() {

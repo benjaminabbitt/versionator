@@ -53,7 +53,7 @@ fn read(env: &EnvSnapshot) -> Settings {
     let default_scenarios = env.utf8(TAGS).is_none();
     Settings {
         binary: env.non_empty(BINARY).map_or_else(
-            || PathBuf::from(env!("CARGO_BIN_EXE_versionator-rs")),
+            || PathBuf::from(env!("CARGO_BIN_EXE_versionator")),
             PathBuf::from,
         ),
         tags: env.utf8(TAGS).unwrap_or(DEFAULT_TAGS).to_string(),

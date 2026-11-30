@@ -12,3 +12,11 @@ Feature: The binary under test answers
     When I run "versionator --version"
     Then the exit code should be 0
     And the output should match pattern "^versionator "
+
+  # The release workflow names its files by `versionator --format json version`.
+  @new
+  Scenario: version prints the program's own version as JSON
+    When I run "versionator --format json version"
+    Then the exit code should be 0
+    And the output should contain "\"name\": \"versionator\""
+    And the output should contain "\"version\":"

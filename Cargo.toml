@@ -61,6 +61,15 @@ regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+# What a release ships: optimised, with its line tables kept so
+# scripts/release-package.sh can split them off next to the stripped binary.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+debug = "line-tables-only"
+strip = "none"
+
 [workspace.lints.clippy]
 invisible_characters = "deny"
 unicode_not_nfc = "deny"

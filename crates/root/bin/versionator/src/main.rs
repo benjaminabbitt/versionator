@@ -1,4 +1,4 @@
-//! `versionator-rs`: the composition root. It reads the process once (its
+//! `versionator`: the composition root. It reads the process once (its
 //! arguments, terminal and environment), builds the adapters, hands them to
 //! the application, and turns the command line's exit into the status the
 //! line asked for (`--detailed-exitcode`, bound once by the command line).

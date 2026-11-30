@@ -15,6 +15,16 @@ use crate::schema::describe;
 const PROGRAM: &str = "versionator";
 
 impl Run<'_, '_> {
+    /// The program's own version: `{"name": ..., "version": ...}` or one line.
+    pub fn program_version(
+        &self,
+        version: &'static str,
+        out: &mut dyn Write,
+    ) -> Result<(), Failure> {
+        let answer = serde_json::json!({ "name": PROGRAM, "version": version });
+        self.answer(out, &answer, |out| writeln!(out, "{PROGRAM} {version}"))
+    }
+
     pub fn completion(&self, version: &'static str, out: &mut dyn Write) -> Result<(), Failure> {
         let shell = match self.matches.get_one::<String>(SHELL).map(String::as_str) {
             Some("zsh") => Shell::Zsh,

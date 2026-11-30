@@ -518,3 +518,12 @@ fn test_the_help_of_release_names_its_flags_and_push() {
         assert!(answer.out.contains(word), "{word}");
     }
 }
+
+#[test]
+fn test_version_is_the_programs_own_in_json_and_in_text() {
+    let json = versionator_in(&on_tag(), "/repo", &["--format", "json", "version"], false);
+    let json: serde_json::Value = serde_json::from_str(&json.out).unwrap();
+    assert_eq!(json["version"], "9.9.9");
+    assert_eq!(json["name"], "versionator");
+    assert_eq!(text(&on_tag(), &["version"]).out, "versionator 9.9.9\n");
+}

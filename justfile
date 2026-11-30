@@ -319,7 +319,7 @@ docs-generate:
     #!/usr/bin/env bash
     set -euo pipefail
     cargo build -q --manifest-path "{{TOP}}/Cargo.toml" -p versionator -p docs-generate
-    "{{TOP}}/target/debug/versionator-rs" support schema | "{{TOP}}/target/debug/docs-generate" "{{TOP}}/docs/docs"
+    "{{TOP}}/target/debug/versionator" support schema | "{{TOP}}/target/debug/docs-generate" "{{TOP}}/docs/docs"
 
 # Generate the Go build's command reference docs from its schema (docs/docs/commands/*.md)
 docs-generate-go: build
@@ -385,6 +385,18 @@ rust-test:
 # The tests of the named Rust crates only
 rust-test-pkg +packages:
     just --justfile {{rust_justfile}} test-pkg {{packages}}
+
+# The shipped binary, built with the release profile (prints its path)
+rust-release-binary profile="release":
+    @just --justfile {{rust_justfile}} release-binary '{{profile}}'
+
+# The release's files for linux, macos or windows: rust-release-package <os> [out] [name]
+rust-release-package os out="dist" name="" profile="release":
+    @just --justfile {{rust_justfile}} release-package '{{os}}' '{{out}}' '{{name}}' '{{profile}}'
+
+# Write a version to VERSION and the crate that carries it, with versionator's own binary
+rust-set-version version:
+    just --justfile {{rust_justfile}} set-version {{version}}
 
 # Duplicate detection over the Rust crates, and the drift gate
 rust-reprise:

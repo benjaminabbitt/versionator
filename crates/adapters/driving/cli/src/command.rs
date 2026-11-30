@@ -61,6 +61,7 @@ pub fn command(version: &'static str) -> Command {
         .subcommand(release())
         .subcommand(init())
         .subcommand(support())
+        .subcommand(version_command())
 }
 
 fn set() -> Arg {
@@ -474,4 +475,8 @@ fn init() -> Command {
                 .action(ArgAction::SetTrue)
                 .help("Also write .versionator.yaml"),
         )
+}
+
+fn version_command() -> Command {
+    sub("version", "This program's own version")
 }

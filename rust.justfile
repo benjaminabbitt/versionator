@@ -106,7 +106,7 @@ hooks-install:
 
 # Run the Rust versionator from source: `just --justfile rust.justfile run --version`.
 run *args:
-    @cargo run -q --manifest-path {{TOP}}/Cargo.toml -p versionator --bin versionator-rs -- {{args}}
+    @cargo run -q --manifest-path {{TOP}}/Cargo.toml -p versionator --bin versionator -- {{args}}
 
 # Remove the build output.
 clean-target:
@@ -160,3 +160,46 @@ reprise:
     set -euo pipefail
     reprise scan {{TOP}} --top 0 | grep -E '^#|^    \./crates/' || true
     reprise check {{TOP}}
+
+# The shipped binary, built with the release profile; stdout is its path alone
+# (versionator.exe on Windows), for a caller to take with `$(just ... release-binary)`.
+# CARGO_BUILD_TARGET, when set, is cargo's target (a cross build), and the
+# binary is under target/<triple>/release/. The gate line goes to stderr.
+[no-exit-message]
+release-binary profile="release":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case '{{profile}}' in
+        release) ;;
+        *) echo "FAIL release-binary: profile '{{profile}}' is not release" >&2; exit 1 ;;
+    esac
+    terse=(-q --message-format=short)
+    [ "${VERBOSE:-}" = 1 ] && terse=()
+    target=${CARGO_TARGET_DIR:-{{TOP}}/target}
+    built="$target/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}{{profile}}/versionator"
+    just --justfile {{TOP}}/rust.justfile _run release-binary versionator cargo \
+        cargo build "${terse[@]}" --profile '{{profile}}' --manifest-path {{TOP}}/Cargo.toml \
+        --package versionator --bin versionator >&2
+    [ -f "$built.exe" ] && built=$built.exe
+    echo "$built"
+
+# The release's files for `os` (linux, macos or windows): the binary, stripped,
+# next to its debug file, in `out`, named `versionator-<stamp>-<os>-<arch>`
+# (the version is the binary's own, from `version`).
+# stdout: the files' paths, one per line.
+[no-exit-message]
+release-package os out="dist" name="" profile="release":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    bin=$(just --justfile {{TOP}}/rust.justfile release-binary '{{profile}}')
+    name='{{name}}'
+    if [ -z "$name" ]; then
+        stamp=$("$bin" --format json version | jq -r .version | tr -d '\r')
+        name="versionator-$stamp-{{os}}-$(uname -m)"
+    fi
+    {{TOP}}/scripts/release-package.sh '{{os}}' "${bin%.exe}" '{{out}}' "$name"
+
+# versionator versions itself: VERSION and the version of its crate, written
+# by the binary this repository builds. A person then commits, and tags v<version>.
+set-version version:
+    cargo run -q --manifest-path {{TOP}}/Cargo.toml -p versionator --bin versionator -- set {{version}}

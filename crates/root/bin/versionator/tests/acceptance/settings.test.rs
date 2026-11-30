@@ -12,8 +12,7 @@ fn test_defaults_run_the_whole_checklist_in_text_against_the_cargo_binary() {
     assert_eq!(settings.expect, Expect::Pass);
     assert_eq!(settings.format.as_deref(), Some("text"));
     assert!(
-        settings.binary.ends_with("versionator-rs")
-            || settings.binary.ends_with("versionator-rs.exe")
+        settings.binary.ends_with("versionator") || settings.binary.ends_with("versionator.exe")
     );
 }
 
@@ -43,7 +42,7 @@ fn test_chosen_tags_inject_no_format_unless_one_is_named() {
 #[test]
 fn test_empty_binary_variable_means_the_cargo_binary() {
     let settings = read(&EnvSnapshot::of([(BINARY, "")]));
-    assert!(settings.binary.to_string_lossy().contains("versionator-rs"));
+    assert!(settings.binary.to_string_lossy().contains("versionator"));
 }
 
 #[test]
