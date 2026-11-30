@@ -55,3 +55,5 @@ selftest-gate-kit:
     @{{TOP}}/scripts/clippy-sync-check.selftest.sh
     @{{TOP}}/scripts/clippy-disallowed.selftest.sh
     @{{TOP}}/scripts/exec-mode-check.selftest.sh
+    @{{TOP}}/scripts/drop-worktree.selftest.sh
+    @{{TOP}}/scripts/mutants-judge.selftest.sh

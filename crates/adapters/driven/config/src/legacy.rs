@@ -45,6 +45,7 @@ pub fn unknown_keys(tree: &Value) -> Vec<String> {
 
 fn walk(value: &Value, path: &str, found: &mut Vec<String>) {
     let Value::Map(entries) = value else { return };
+    // reprise:accept-drift: a key walk over a document; the test's walk is over a JSON schema, a different type
     for (key, child) in entries {
         let here = if path.is_empty() {
             key.clone()

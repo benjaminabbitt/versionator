@@ -8,6 +8,7 @@ use crate::{Condition, Error, Rule, Target, Template, UtcDateTime};
 const HASH: &str = "abc1234def5678901234567890123456789012ab";
 
 fn state(on_tag: bool, dirty: bool, commits_since: u64) -> RepoState {
+    // reprise:accept-drift: a test fixture: the fake world's snapshot and the stamp tests' state are different crates' fixtures
     RepoState {
         on_tag,
         dirty,

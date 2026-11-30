@@ -15,13 +15,17 @@ fn failed(error: Error) -> PortError {
     PortError::failed(Report::of(&error))
 }
 
-fn read_text(fs: &dyn Fs, path: &Path) -> PortResult<String> {
-    fs.read_to_string(path).map_err(|cause| {
-        failed(Error::Read {
-            path: path.display().to_string(),
-            cause: cause.to_string(),
-        })
+/// A failure to read `path`, from what the file system said.
+fn read_failed(path: &Path, cause: &std::io::Error) -> PortError {
+    failed(Error::Read {
+        path: path.display().to_string(),
+        cause: cause.to_string(),
     })
+}
+
+fn read_text(fs: &dyn Fs, path: &Path) -> PortResult<String> {
+    fs.read_to_string(path)
+        .map_err(|cause| read_failed(path, &cause))
 }
 
 /// The VERSION file: found from a directory upward, read, never created.
@@ -73,12 +77,9 @@ impl<'a> TextFile<'a> {
 
 impl TextFiles for TextFile<'_> {
     fn exists(&self, path: &Path) -> PortResult<bool> {
-        self.fs.exists(path).map_err(|cause| {
-            failed(Error::Read {
-                path: path.display().to_string(),
-                cause: cause.to_string(),
-            })
-        })
+        self.fs
+            .exists(path)
+            .map_err(|cause| read_failed(path, &cause))
     }
 
     fn read(&self, path: &Path) -> PortResult<String> {

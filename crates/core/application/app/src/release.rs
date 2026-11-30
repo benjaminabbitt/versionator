@@ -281,13 +281,7 @@ impl App<'_> {
 
     /// A release is a version past the latest tag.
     fn refuse_if_behind(&self, resolved: &Resolved) -> Result<(), Error> {
-        let latest = resolved.snapshot.as_ref().and_then(|snapshot| {
-            snapshot
-                .state
-                .latest_tag
-                .clone()
-                .zip(snapshot.state.latest_version.clone())
-        });
+        let latest = resolved.latest();
         match latest {
             Some((tag, version))
                 if resolved.declared.precedence_cmp(&version) != Ordering::Greater =>

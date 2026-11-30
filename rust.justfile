@@ -149,3 +149,14 @@ parity-rs:
         VERSIONATOR_TEST_REPORT={{TOP}}/target/parity/rs.tsv \
         just --justfile {{TOP}}/rust.justfile test-pkg versionator
     echo "rs: $(cut -f1 {{TOP}}/target/parity/rs.tsv | sort | uniq -c | tr -s ' \n' ' ')"
+
+# Duplicate detection over the Rust crates (reprise): the ranked groups whose
+# members are all under crates/, then the drift gate against the base ref, the
+# one lefthook runs. Report-only for the groups; the check fails on a copy that
+# drifted. A deliberate duplicate carries `// reprise:accept-drift: <why>`.
+[no-exit-message]
+reprise:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    reprise scan {{TOP}} --top 0 | grep -E '^#|^    \./crates/' || true
+    reprise check {{TOP}}

@@ -34,21 +34,25 @@ impl App<'_> {
                 cause,
             })?
             .with_prefix(None);
-        self.write_version(resolved, to)
+        self.write_version(resolved, to, false)
     }
 
-    /// The new version put in place: the shared end of `set` and `bump`.
+    /// The new version put in place (checked only, on a dry run): the shared
+    /// end of `set`, `bump` and `config prerelease`.
     pub(crate) fn write_version(
         &self,
         resolved: crate::resolve::Resolved,
         to: Version,
+        dry_run: bool,
     ) -> Result<SetDone, Error> {
         let planned = self.plan_updates(&resolved, &to)?;
-        self.write_all(
-            &resolved.version_path,
-            Some(&version_text(&to)),
-            &planned.rewrites,
-        )?;
+        if !dry_run {
+            self.write_all(
+                &resolved.version_path,
+                Some(&version_text(&to)),
+                &planned.rewrites,
+            )?;
+        }
         let mut warnings = resolved.warnings.clone();
         warnings.extend(planned.warnings);
         let mut written = files_of(&planned.rewrites);

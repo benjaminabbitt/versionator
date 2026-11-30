@@ -6,7 +6,6 @@ use coded_diagnostic::Report;
 use versionator_commits::{analyze, Analysis, Context, Mode, Outcome};
 use versionator_version::{Level, Version};
 
-use crate::write::{files_of, version_text};
 use crate::{App, Error, Options};
 
 /// Which way a level moves.
@@ -86,28 +85,17 @@ impl App<'_> {
                 }
             },
         };
-        let planned = self.plan_updates(&resolved, &to)?;
-        if !request.dry_run {
-            self.write_all(
-                &resolved.version_path,
-                Some(&version_text(&to)),
-                &planned.rewrites,
-            )?;
-        }
-        let mut warnings = resolved.warnings.clone();
-        warnings.extend(planned.warnings);
-        let mut written = files_of(&planned.rewrites);
-        written.push(resolved.version_path.clone());
+        let done = self.write_version(resolved, to, request.dry_run)?;
         Ok(BumpDone {
             bumped: Bumped::Moved {
-                from: resolved.declared,
-                to,
+                from: done.from,
+                to: done.to,
                 level,
                 because,
-                written,
+                written: done.written,
                 dry_run: request.dry_run,
             },
-            warnings,
+            warnings: done.warnings,
         })
     }
 }
@@ -125,13 +113,7 @@ impl App<'_> {
     /// The bump the commits since the latest tag ask for, counted from that
     /// tag: the same commits give the same version however often it runs.
     fn read_commits(&self, resolved: &crate::resolve::Resolved, mode: Mode) -> Result<Auto, Error> {
-        let latest = resolved.snapshot.as_ref().and_then(|snapshot| {
-            snapshot
-                .state
-                .latest_tag
-                .clone()
-                .zip(snapshot.state.latest_version.clone())
-        });
+        let latest = resolved.latest();
         let (tag, base) = match latest {
             Some((tag, version)) => (Some(tag), version),
             None => (None, resolved.declared.clone()),

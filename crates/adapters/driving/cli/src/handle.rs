@@ -148,16 +148,13 @@ impl Run<'_, '_> {
         };
         let shown = self
             .app
+            // reprise:accept-drift: the commands' handlers each build a request from their own matches
             .ci(options(self.matches), &request)
             .map_err(app_failure)?;
         self.notices(&shown.warnings, err);
         self.document(
             out,
-            &TextAnswer {
-                provider: Some(shown.provider.name()),
-                text: shown.text,
-                written: shown.written.map(|path| path.display().to_string()),
-            },
+            &TextAnswer::new(Some(shown.provider.name()), shown.text, shown.written),
         )
     }
 
@@ -176,17 +173,11 @@ impl Run<'_, '_> {
         };
         let emitted = self
             .app
+            // reprise:accept-drift: the commands' handlers each build a request from their own matches
             .emit(options(self.matches), &request)
             .map_err(app_failure)?;
         self.notices(&emitted.warnings, err);
-        self.document(
-            out,
-            &TextAnswer {
-                provider: None,
-                text: emitted.text,
-                written: emitted.written.map(|path| path.display().to_string()),
-            },
-        )
+        self.document(out, &TextAnswer::new(None, emitted.text, emitted.written))
     }
 
     pub fn dump(&self, out: &mut dyn Write) -> Outcome {
@@ -199,13 +190,6 @@ impl Run<'_, '_> {
             .app
             .dump(format, path_of(self.matches, OUTPUT).as_ref())
             .map_err(app_failure)?;
-        self.document(
-            out,
-            &TextAnswer {
-                provider: None,
-                text: dumped.text,
-                written: dumped.written.map(|path| path.display().to_string()),
-            },
-        )
+        self.document(out, &TextAnswer::new(None, dumped.text, dumped.written))
     }
 }

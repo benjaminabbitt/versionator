@@ -71,6 +71,21 @@ pub struct TextAnswer {
     pub written: Option<String>,
 }
 
+impl TextAnswer {
+    /// A document that was printed, or written to `written`.
+    pub fn new(
+        provider: Option<&'static str>,
+        text: String,
+        written: Option<std::path::PathBuf>,
+    ) -> TextAnswer {
+        TextAnswer {
+            provider,
+            text,
+            written: written.map(|path| path.display().to_string()),
+        }
+    }
+}
+
 /// What `set` wrote.
 #[derive(Serialize)]
 pub struct SetAnswer {

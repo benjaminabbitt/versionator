@@ -278,7 +278,7 @@ impl App<'_> {
                 cause,
             })?,
         };
-        let moved = self.write_version(resolved, to)?;
+        let moved = self.write_version(resolved, to, false)?;
         done.warnings.extend(moved.warnings);
         done.lines.push(format!("{shown} is now {}", moved.to));
         done.wrote = moved.written;
@@ -287,6 +287,41 @@ impl App<'_> {
 }
 
 type Change = (Vec<ConfigEdit>, Vec<String>);
+
+/// `value` written at `path` when it is one of `allowed`; a refusal naming
+/// `name` otherwise.
+fn choose(
+    path: &[&str],
+    value: &str,
+    name: &'static str,
+    allowed: &[&str],
+) -> Result<Change, Error> {
+    if !allowed.contains(&value) {
+        return Err(invalid(name, value, &allowed.join(", ")));
+    }
+    Ok((
+        vec![ConfigEdit::set(path, value)],
+        vec![format!("{} is now {value}", path.join("."))],
+    ))
+}
+
+/// `items` but the one at `gone`.
+fn without<T>(items: impl IntoIterator<Item = T>, gone: usize) -> Vec<T> {
+    items
+        .into_iter()
+        .enumerate()
+        .filter(|(index, _)| *index != gone)
+        .map(|(_, item)| item)
+        .collect()
+}
+
+/// `number`, counted from 1, as an index into `count` items.
+fn index_of(name: &'static str, number: usize, count: usize) -> Result<usize, Error> {
+    if number == 0 || number > count {
+        return Err(invalid(name, &number.to_string(), &format!("1 to {count}")));
+    }
+    Ok(number - 1)
+}
 
 fn prefix(settings: &Settings, command: &PrefixCommand) -> Result<Change, Error> {
     let write = |value: &str| {
@@ -399,19 +434,8 @@ fn stamp(settings: &Settings, command: &StampCommand) -> Result<Change, Error> {
         StampCommand::Remove { target, number } => {
             let kind = target_of(target)?;
             let current = rules_of(settings, kind);
-            if *number == 0 || *number > current.len() {
-                return Err(invalid(
-                    "rule number",
-                    &number.to_string(),
-                    &format!("1 to {}", current.len()),
-                ));
-            }
-            let kept: Vec<ConfigValue> = current
-                .iter()
-                .enumerate()
-                .filter(|(index, _)| index + 1 != *number)
-                .map(|(_, rule)| rule_value(rule))
-                .collect();
+            let gone = index_of("rule number", *number, current.len())?;
+            let kept = without(current.iter().map(|rule| rule_value(rule)), gone);
             (
                 vec![write_rules(target, &kept)],
                 vec![format!("Removed {target} rule {number}")],
@@ -429,13 +453,15 @@ fn stamp(settings: &Settings, command: &StampCommand) -> Result<Change, Error> {
     })
 }
 
+// reprise:accept-drift: each setting's command handler: a match over its own commands
 fn dirty(settings: &Settings, command: &DirtyCommand) -> Result<Change, Error> {
     Ok(match command {
-        DirtyCommand::Set(value) if value == "all" || value == "tracked" => (
-            vec![ConfigEdit::set(&["dirty", "counts"], value)],
-            vec![format!("dirty.counts is now {value}")],
-        ),
-        DirtyCommand::Set(value) => return Err(invalid("dirty.counts", value, "all, tracked")),
+        DirtyCommand::Set(value) => choose(
+            &["dirty", "counts"],
+            value,
+            "dirty.counts",
+            &["all", "tracked"],
+        )?,
         DirtyCommand::Status => {
             let word = match settings.dirty {
                 versionator_ports::DirtyCounts::All => "all",
@@ -446,15 +472,15 @@ fn dirty(settings: &Settings, command: &DirtyCommand) -> Result<Change, Error> {
     })
 }
 
+// reprise:accept-drift: each setting's command handler: a match over its own commands
 fn release(settings: &Settings, command: &ReleaseCommand) -> Result<Change, Error> {
     Ok(match command {
-        ReleaseCommand::Branch(value) if value == "create" || value == "none" => (
-            vec![ConfigEdit::set(&["release", "branch"], value)],
-            vec![format!("release.branch is now {value}")],
-        ),
-        ReleaseCommand::Branch(value) => {
-            return Err(invalid("release.branch", value, "create, none"))
-        }
+        ReleaseCommand::Branch(value) => choose(
+            &["release", "branch"],
+            value,
+            "release.branch",
+            &["create", "none"],
+        )?,
         ReleaseCommand::Set { key, value } => {
             let (_, name) = RELEASE_KEYS
                 .iter()
@@ -553,19 +579,8 @@ fn updates(settings: &Settings, command: &UpdatesCommand) -> Result<Change, Erro
             )
         }
         UpdatesCommand::Remove { number } => {
-            if *number == 0 || *number > current.len() {
-                return Err(invalid(
-                    "update number",
-                    &number.to_string(),
-                    &format!("1 to {}", current.len()),
-                ));
-            }
-            let kept: Vec<ConfigValue> = current
-                .into_iter()
-                .enumerate()
-                .filter(|(index, _)| index + 1 != *number)
-                .map(|(_, value)| value)
-                .collect();
+            let gone = index_of("update number", *number, current.len())?;
+            let kept = without(current, gone);
             let edit = if kept.is_empty() {
                 ConfigEdit::Remove {
                     path: vec!["updates".to_string()],

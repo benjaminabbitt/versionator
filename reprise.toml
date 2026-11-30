@@ -8,6 +8,9 @@ exclude = [
     "website/.astro/**",
     "bin/**",
     "railroad/**",
+    "target/**",
+    "docs/docs/commands/rust/**",
+    "docs/docs/templates/rust/**",
 ]
 
 [report]

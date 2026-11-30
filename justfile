@@ -386,6 +386,10 @@ rust-test:
 rust-test-pkg +packages:
     just --justfile {{rust_justfile}} test-pkg {{packages}}
 
+# Duplicate detection over the Rust crates, and the drift gate
+rust-reprise:
+    just --justfile {{rust_justfile}} reprise
+
 # The Go binary against the parity harness: @parity scenarios must pass, @bugfix must fail
 rust-parity-go:
     just --justfile {{rust_justfile}} parity-go

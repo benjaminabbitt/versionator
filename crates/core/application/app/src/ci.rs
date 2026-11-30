@@ -66,13 +66,7 @@ impl App<'_> {
         });
         let vars = variables_of(&resolved).to_map(&request.prefix);
         let (text, written) = match &request.output {
-            Some(path) => {
-                let path = self.in_cwd(path);
-                self.services
-                    .text_files
-                    .write(&path, &provider.format(&vars))?;
-                (String::new(), Some(path))
-            }
+            Some(_) => self.deliver_text(provider.format(&vars), request.output.as_ref())?,
             None => (self.services.ci.deliver(provider, &vars)?, None),
         };
         Ok(CiShown {

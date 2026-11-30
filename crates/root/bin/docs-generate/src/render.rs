@@ -83,62 +83,77 @@ fn index_page(schema: &Value, commands: &[Value]) -> String {
     page
 }
 
-fn flag_table(flags: &Value) -> String {
-    let Some(flags) = flags.as_array().filter(|flags| !flags.is_empty()) else {
+/// A table of `rows` under `headers`; none when there are no rows.
+fn table(headers: &[&str], rows: &[Vec<String>]) -> String {
+    if rows.is_empty() {
         return String::new();
-    };
-    let mut table = String::from(
-        "| Flag | Type | Default | Description |\n|------|------|---------|-------------|\n",
-    );
-    for flag in flags {
-        let name = match text(&flag["shorthand"]) {
-            "" => format!("--{}", text(&flag["name"])),
-            short => format!("-{short}, --{}", text(&flag["name"])),
-        };
-        let default = match text(&flag["default"]) {
-            "" => "-".to_string(),
-            value => escape(value),
-        };
-        table.push_str(&format!(
-            "| `{name}` | {} | {default} | {} |\n",
-            text(&flag["type"]),
-            escape(text(&flag["description"]))
-        ));
     }
-    table.push('\n');
-    table
+    let mut text = format!("| {} |\n", headers.join(" | "));
+    let rules: Vec<String> = headers.iter().map(|h| "-".repeat(h.len() + 2)).collect();
+    text.push_str(&format!("|{}|\n", rules.join("|")));
+    for row in rows {
+        text.push_str(&format!("| {} |\n", row.join(" | ")));
+    }
+    text.push('\n');
+    text
+}
+
+fn flag_table(flags: &Value) -> String {
+    let rows: Vec<Vec<String>> = flags
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|flag| {
+            let name = match text(&flag["shorthand"]) {
+                "" => format!("--{}", text(&flag["name"])),
+                short => format!("-{short}, --{}", text(&flag["name"])),
+            };
+            let default = match text(&flag["default"]) {
+                "" => "-".to_string(),
+                value => escape(value),
+            };
+            vec![
+                format!("`{name}`"),
+                text(&flag["type"]).to_string(),
+                default,
+                escape(text(&flag["description"])),
+            ]
+        })
+        .collect();
+    table(&["Flag", "Type", "Default", "Description"], &rows)
 }
 
 fn arg_table(args: &Value) -> String {
-    let Some(args) = args.as_array().filter(|args| !args.is_empty()) else {
-        return String::new();
-    };
-    let mut table = String::from("| Argument | Required | Values | Description |\n|----------|----------|--------|-------------|\n");
-    for arg in args {
-        let values: Vec<String> = arg["values"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|value| format!("`{}`", text(&value["name"])))
-            .collect();
-        let values = if values.is_empty() {
-            "-".to_string()
-        } else {
-            values.join(", ")
-        };
-        table.push_str(&format!(
-            "| `{}` | {} | {values} | {} |\n",
-            text(&arg["name"]),
-            if arg["required"].as_bool().unwrap_or(false) {
+    let rows: Vec<Vec<String>> = args
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|arg| {
+            let values: Vec<String> = arg["values"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|value| format!("`{}`", text(&value["name"])))
+                .collect();
+            let values = if values.is_empty() {
+                "-".to_string()
+            } else {
+                values.join(", ")
+            };
+            let required = if arg["required"].as_bool().unwrap_or(false) {
                 "yes"
             } else {
                 "no"
-            },
-            escape(text(&arg["description"]))
-        ));
-    }
-    table.push('\n');
-    table
+            };
+            vec![
+                format!("`{}`", text(&arg["name"])),
+                required.to_string(),
+                values,
+                escape(text(&arg["description"])),
+            ]
+        })
+        .collect();
+    table(&["Argument", "Required", "Values", "Description"], &rows)
 }
 
 fn usage(path: &str, command: &Value) -> String {
@@ -149,6 +164,7 @@ fn usage(path: &str, command: &Value) -> String {
     {
         line.push_str(" [command]");
     }
+    // reprise:accept-drift: two renderers of different pages of the command reference
     for arg in command["args"].as_array().into_iter().flatten() {
         let name = text(&arg["name"]);
         if arg["required"].as_bool().unwrap_or(false) {
@@ -174,6 +190,7 @@ fn section(path: &str, command: &Value, level: usize, page: &mut String) {
     page.push_str(&usage(path, command));
     page.push_str(&arg_table(&command["args"]));
     page.push_str(&flag_table(&command["flags"]));
+    // reprise:accept-drift: two renderers of different pages of the command reference
     for sub in command["subcommands"].as_array().into_iter().flatten() {
         section(
             &format!("{path} {}", text(&sub["name"])),

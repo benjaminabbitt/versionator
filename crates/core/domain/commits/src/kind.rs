@@ -31,6 +31,7 @@ impl Kind {
 }
 
 impl fmt::Display for Kind {
+    // reprise:accept-drift: Display of two unrelated enums
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Kind::None => "none",

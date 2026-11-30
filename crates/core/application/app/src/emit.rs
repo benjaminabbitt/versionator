@@ -53,40 +53,17 @@ impl App<'_> {
         let rendered = template.render(&variables(&resolved.inputs(&custom)))?;
         let mut warnings = resolved.warnings.clone();
         warnings.extend(deprecations(&rendered));
-        match &request.output {
-            Some(path) => {
-                let path = self.in_cwd(path);
-                self.services.text_files.write(&path, &rendered.text)?;
-                Ok(Emitted {
-                    text: String::new(),
-                    written: Some(path),
-                    warnings,
-                })
-            }
-            None => Ok(Emitted {
-                text: rendered.text,
-                written: None,
-                warnings,
-            }),
-        }
+        let (text, written) = self.deliver_text(rendered.text, request.output.as_ref())?;
+        Ok(Emitted {
+            text,
+            written,
+            warnings,
+        })
     }
 
     pub fn dump(&self, format: Format, output: Option<&PathBuf>) -> Result<Dumped, Error> {
-        let text = format.source().to_string();
-        match output {
-            Some(path) => {
-                let path = self.in_cwd(path);
-                self.services.text_files.write(&path, &text)?;
-                Ok(Dumped {
-                    text: String::new(),
-                    written: Some(path),
-                })
-            }
-            None => Ok(Dumped {
-                text,
-                written: None,
-            }),
-        }
+        let (text, written) = self.deliver_text(format.source().to_string(), output)?;
+        Ok(Dumped { text, written })
     }
 }
 

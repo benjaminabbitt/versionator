@@ -87,6 +87,7 @@ impl Provider {
 impl FromStr for Provider {
     type Err = Error;
 
+    // reprise:accept-drift: parsing two unrelated enums from their names
     fn from_str(text: &str) -> Result<Provider, Error> {
         ALL.iter()
             .copied()

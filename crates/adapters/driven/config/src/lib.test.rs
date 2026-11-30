@@ -55,6 +55,7 @@ fn schema_keys(schema: &serde_json::Value, path: &str, out: &mut Vec<String>) {
     let Some(properties) = schema.get("properties").and_then(|p| p.as_object()) else {
         return;
     };
+    // reprise:accept-drift: a key walk over a JSON schema in a test
     for (key, child) in properties {
         let here = if path.is_empty() {
             key.clone()

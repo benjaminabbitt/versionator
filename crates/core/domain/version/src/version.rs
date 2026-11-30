@@ -53,6 +53,7 @@ pub enum Level {
 }
 
 impl fmt::Display for Level {
+    // reprise:accept-drift: Display of two unrelated enums
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Level::Major => "major",
@@ -338,6 +339,7 @@ impl Version {
         }
     }
 
+    // reprise:accept-drift: the pre-release and metadata lists are parallel fields of Version with different identifier rules
     /// `identifiers` after the pre-release there is, each held to the
     /// pre-release's rules.
     pub fn with_prerelease_appended(&self, identifiers: &[Identifier]) -> Result<Version, Error> {
@@ -351,6 +353,7 @@ impl Version {
         })
     }
 
+    // reprise:accept-drift: the pre-release and metadata lists are parallel fields of Version with different identifier rules
     /// `identifiers` after the metadata there is.
     pub fn with_metadata_appended(&self, identifiers: &[Identifier]) -> Result<Version, Error> {
         let mut metadata = self.metadata.clone();

@@ -44,6 +44,7 @@ pub struct World {
 
 pub fn snapshot(on_tag: bool, dirty: bool, commits_since: u64) -> Snapshot {
     Snapshot {
+        // reprise:accept-drift: a test fixture: the fake world's snapshot and the stamp tests' state are different crates' fixtures
         state: RepoState {
             on_tag,
             dirty,
@@ -258,6 +259,7 @@ impl Publisher for World {
         Ok(self.head.clone())
     }
 
+    // reprise:accept-drift: a test fake: recording a tag and a branch are two ports' methods
     fn tag(&self, _dir: &Path, name: &str, message: &str, force: bool) -> PortResult<()> {
         self.calls
             .borrow_mut()
@@ -268,6 +270,7 @@ impl Publisher for World {
         Ok(())
     }
 
+    // reprise:accept-drift: a test fake: recording a tag and a branch are two ports' methods
     fn branch(&self, _dir: &Path, name: &str, force: bool) -> PortResult<()> {
         self.calls
             .borrow_mut()

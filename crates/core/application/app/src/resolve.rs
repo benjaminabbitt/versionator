@@ -30,9 +30,19 @@ pub(crate) struct Resolved {
 impl Resolved {
     /// What the template variables are made from, with `custom` set last.
     pub fn inputs<'a>(&'a self, custom: &'a [(String, String)]) -> Inputs<'a> {
+        self.inputs_of(&self.stamp.version, &self.stamp.prefix, custom)
+    }
+
+    /// The inputs for `version` under `prefix`, with the repository's facts.
+    pub fn inputs_of<'a>(
+        &'a self,
+        version: &'a Version,
+        prefix: &'a str,
+        custom: &'a [(String, String)],
+    ) -> Inputs<'a> {
         Inputs {
-            version: &self.stamp.version,
-            prefix: &self.stamp.prefix,
+            version,
+            prefix,
             prerelease: None,
             metadata: None,
             facts: self.snapshot.as_ref().map(|snapshot| &snapshot.facts),
@@ -40,6 +50,17 @@ impl Resolved {
             hash_lengths: self.settings.hash_lengths,
             custom,
         }
+    }
+
+    /// The latest release tag as git names it, and the version it names.
+    pub fn latest(&self) -> Option<(String, Version)> {
+        self.snapshot.as_ref().and_then(|snapshot| {
+            snapshot
+                .state
+                .latest_tag
+                .clone()
+                .zip(snapshot.state.latest_version.clone())
+        })
     }
 
     /// The settings' custom variables, then `set` over them.

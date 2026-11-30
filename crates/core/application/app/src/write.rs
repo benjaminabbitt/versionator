@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use coded_diagnostic::Report;
-use versionator_emit::{variables, Context, Inputs, Template};
+use versionator_emit::{variables, Context, Template};
 use versionator_ports::{Rewrite, UpdateRequest};
 use versionator_version::Version;
 
@@ -23,17 +23,8 @@ impl Resolved {
     /// `fallback` where the configuration names none.
     pub fn context_with_prefix(&self, version: &Version, fallback: &str) -> Context {
         let custom = self.settings.custom.clone();
-        let inputs = Inputs {
-            version,
-            prefix: self.settings.prefix.as_deref().unwrap_or(fallback),
-            prerelease: None,
-            metadata: None,
-            facts: self.snapshot.as_ref().map(|snapshot| &snapshot.facts),
-            build: self.now,
-            hash_lengths: self.settings.hash_lengths,
-            custom: &custom,
-        };
-        variables(&inputs)
+        let prefix = self.settings.prefix.as_deref().unwrap_or(fallback);
+        variables(&self.inputs_of(version, prefix, &custom))
     }
 
     /// The project's directory: where VERSION is.
@@ -136,6 +127,19 @@ impl App<'_> {
         let full = self.in_cwd(path);
         self.services.text_files.write(&full, text)?;
         Ok(full)
+    }
+
+    /// `text` as the command's answer: printed, or written to `output` and
+    /// then not printed. Returns what to print and where it was written.
+    pub(crate) fn deliver_text(
+        &self,
+        text: String,
+        output: Option<&PathBuf>,
+    ) -> Result<(String, Option<PathBuf>), Error> {
+        match output {
+            Some(path) => Ok((String::new(), Some(self.write_file(path, &text)?))),
+            None => Ok((text, None)),
+        }
     }
 
     /// `path` as the working directory sees it, for what is said.

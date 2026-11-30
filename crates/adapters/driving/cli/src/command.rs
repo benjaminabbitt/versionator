@@ -190,6 +190,7 @@ fn config() -> Command {
         .subcommand(config_updates())
 }
 
+// reprise:accept-drift: declarative clap command trees: the shape repeats, the words differ
 fn config_prefix() -> Command {
     sub(
         "prefix",
@@ -202,6 +203,7 @@ fn config_prefix() -> Command {
     .subcommand(sub("status", "Say whether a prefix is used"))
 }
 
+// reprise:accept-drift: declarative clap command trees: the shape repeats, the words differ
 fn config_custom() -> Command {
     sub("custom", "Variables of your own, for every template")
         .subcommand_required(true)
@@ -374,6 +376,7 @@ fn set_command() -> Command {
         )
 }
 
+// reprise:accept-drift: declarative clap command trees: the shape repeats, the words differ
 fn bump() -> Command {
     Command::new("bump")
         .about("Raise or lower the version; with no level, as the commits since the latest tag say")
@@ -407,6 +410,7 @@ fn bump() -> Command {
         )
 }
 
+// reprise:accept-drift: declarative clap command trees: the shape repeats, the words differ
 fn release() -> Command {
     Command::new("release")
         .about("Commit VERSION and the updates, tag the version and make the release branch")

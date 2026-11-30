@@ -90,6 +90,7 @@ impl VersionatorWorld {
         Path::new("/").join(relative)
     }
 
+    // reprise:accept-drift: the docs generator and the acceptance harness each write a file through the file-system seam; they share no crate
     pub fn write(&self, relative: &str, content: &str) -> Result<(), String> {
         let path = Self::seam(relative);
         if let Some(parent) = path.parent() {

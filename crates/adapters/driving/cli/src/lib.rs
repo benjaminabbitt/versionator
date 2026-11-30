@@ -168,6 +168,7 @@ fn asked_format(args: &[OsString]) -> Option<Format> {
     let flag = format!("--{FORMAT}");
     let prefix = format!("{flag}=");
     let mut asked = None;
+    // reprise:accept-drift: the same loop shape over unrelated data
     for (at, word) in words.iter().enumerate() {
         let value = match word.strip_prefix(&prefix) {
             Some(value) => Some(value),

@@ -5,19 +5,18 @@
 
 use std::path::{Path, PathBuf};
 
-use coded_diagnostic::Report;
 use versionator_ports::{DirtyCounts, History, PortError, PortResult, Publisher, RefKind};
 
 use crate::{Error, Git};
 
-fn port(error: Error) -> PortError {
-    let declined = error.is_declined();
-    let cause = Report::of(&error);
-    if declined {
-        PortError::declined(cause)
-    } else {
-        PortError::failed(cause)
+/// `base`, the force flag when asked, and the name after `--`.
+fn forced<'a>(base: &[&'a str], force: bool, flag: &'a str, name: &'a str) -> Vec<&'a str> {
+    let mut args = base.to_vec();
+    if force {
+        args.push(flag);
     }
+    args.extend(["--", name]);
+    args
 }
 
 fn tag_ref(name: &str) -> String {
@@ -44,7 +43,11 @@ impl Git {
         })
     }
 
-    fn changed_files(&self, dir: &Path, dirty: DirtyCounts) -> Result<Vec<PathBuf>, Error> {
+    pub(crate) fn changed_files(
+        &self,
+        dir: &Path,
+        dirty: DirtyCounts,
+    ) -> Result<Vec<PathBuf>, Error> {
         let untracked = match dirty {
             DirtyCounts::All => "--untracked-files=all",
             DirtyCounts::Tracked => "--untracked-files=no",
@@ -80,23 +83,24 @@ impl Git {
 
 impl History for Git {
     fn changes(&self, dir: &Path, dirty: DirtyCounts) -> PortResult<Vec<PathBuf>> {
-        self.changed_files(dir, dirty).map_err(port)
+        self.changed_files(dir, dirty).map_err(PortError::from)
     }
 
     fn messages_since(&self, dir: &Path, tag: Option<&str>) -> PortResult<Vec<String>> {
-        self.log_messages(dir, tag).map_err(port)
+        self.log_messages(dir, tag).map_err(PortError::from)
     }
 
     fn head(&self, dir: &Path) -> PortResult<String> {
-        self.ok(dir, &["rev-parse", "HEAD"]).map_err(port)
+        self.ok(dir, &["rev-parse", "HEAD"])
+            .map_err(PortError::from)
     }
 
     fn tag_target(&self, dir: &Path, name: &str) -> PortResult<Option<String>> {
-        self.target(dir, &tag_ref(name)).map_err(port)
+        self.target(dir, &tag_ref(name)).map_err(PortError::from)
     }
 
     fn branch_target(&self, dir: &Path, name: &str) -> PortResult<Option<String>> {
-        self.target(dir, &branch_ref(name)).map_err(port)
+        self.target(dir, &branch_ref(name)).map_err(PortError::from)
     }
 
     fn is_valid_name(&self, dir: &Path, kind: RefKind, name: &str) -> PortResult<bool> {
@@ -110,7 +114,7 @@ impl History for Git {
         }
         Ok(self
             .probe(dir, &["check-ref-format", &full])
-            .map_err(port)?
+            .map_err(PortError::from)?
             .is_ok())
     }
 }
@@ -118,43 +122,42 @@ impl History for Git {
 impl Publisher for Git {
     fn commit(&self, dir: &Path, paths: &[PathBuf], message: &str) -> PortResult<String> {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
+        // reprise:accept-drift: separate git commands, each with its own arguments
         let mut add = vec!["add", "--"];
         add.extend(paths.iter().map(String::as_str));
-        self.ok(dir, &add).map_err(port)?;
+        self.ok(dir, &add).map_err(PortError::from)?;
+        // reprise:accept-drift: separate git commands, each with its own arguments
         let mut commit = vec!["commit", "--quiet", "-m", message, "--"];
         commit.extend(paths.iter().map(String::as_str));
-        self.ok(dir, &commit).map_err(port)?;
-        self.ok(dir, &["rev-parse", "HEAD"]).map_err(port)
+        self.ok(dir, &commit).map_err(PortError::from)?;
+        self.ok(dir, &["rev-parse", "HEAD"])
+            .map_err(PortError::from)
     }
 
+    // reprise:accept-drift: git tag and git branch are two commands that differ in their arguments
     fn tag(&self, dir: &Path, name: &str, message: &str, force: bool) -> PortResult<()> {
-        let mut args = vec!["tag", "-a", "-m", message];
-        if force {
-            args.push("-f");
-        }
-        args.extend(["--", name]);
-        self.ok(dir, &args).map(drop).map_err(port)
+        let args = forced(&["tag", "-a", "-m", message], force, "-f", name);
+        self.ok(dir, &args).map(drop).map_err(PortError::from)
     }
 
+    // reprise:accept-drift: git tag and git branch are two commands that differ in their arguments
     fn branch(&self, dir: &Path, name: &str, force: bool) -> PortResult<()> {
-        let mut args = vec!["branch"];
-        if force {
-            args.push("-f");
-        }
-        args.extend(["--", name]);
-        self.ok(dir, &args).map(drop).map_err(port)
+        let args = forced(&["branch"], force, "-f", name);
+        self.ok(dir, &args).map(drop).map_err(PortError::from)
     }
 
     fn delete(&self, dir: &Path, tags: &[String], branches: &[String]) -> PortResult<()> {
         if !tags.is_empty() {
+            // reprise:accept-drift: separate git commands, each with its own arguments
             let mut args = vec!["tag", "-d", "--"];
             args.extend(tags.iter().map(String::as_str));
-            self.ok(dir, &args).map_err(port)?;
+            self.ok(dir, &args).map_err(PortError::from)?;
         }
         if !branches.is_empty() {
+            // reprise:accept-drift: separate git commands, each with its own arguments
             let mut args = vec!["branch", "-D", "--"];
             args.extend(branches.iter().map(String::as_str));
-            self.ok(dir, &args).map_err(port)?;
+            self.ok(dir, &args).map_err(PortError::from)?;
         }
         Ok(())
     }
@@ -182,7 +185,7 @@ impl Publisher for Git {
         }
         args.extend(["--", remote]);
         args.extend(refspecs.iter().map(String::as_str));
-        self.ok(dir, &args).map(drop).map_err(port)
+        self.ok(dir, &args).map(drop).map_err(PortError::from)
     }
 }
 

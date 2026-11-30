@@ -134,6 +134,7 @@ impl Diagnostic for Error {
     }
 
     fn args(&self) -> Vec<(&str, Arg)> {
+        // reprise:accept-drift: each error type's Diagnostic::args: a match over its own variants
         match self {
             Error::NoVersionFile { dir } => vec![("dir", dir.as_str().into())],
             Error::BadVersionFile { path, cause } => {

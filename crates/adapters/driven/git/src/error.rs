@@ -77,6 +77,19 @@ impl Diagnostic for Error {
     }
 }
 
+impl From<Error> for versionator_ports::PortError {
+    /// A refusal where the user can fix the repository, a failure otherwise.
+    fn from(error: Error) -> versionator_ports::PortError {
+        let declined = error.is_declined();
+        let cause = Report::of(&error);
+        if declined {
+            versionator_ports::PortError::declined(cause)
+        } else {
+            versionator_ports::PortError::failed(cause)
+        }
+    }
+}
+
 impl From<RunError> for Error {
     fn from(error: RunError) -> Error {
         Error::Run(Report::of(&error))

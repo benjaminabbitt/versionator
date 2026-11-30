@@ -55,6 +55,7 @@ fn run() -> Result<usize, String> {
     Ok(pages.len())
 }
 
+// reprise:accept-drift: the docs generator and the acceptance harness each write a file through the file-system seam; they share no crate
 fn write(fs: &dyn Fs, path: &Path, text: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs.create_dir_all(parent, Mode::DIR)

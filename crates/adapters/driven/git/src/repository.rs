@@ -9,16 +9,6 @@ use versionator_stamp::{RepoState, UtcDateTime};
 use crate::tags::{select, Names, Selection};
 use crate::{Error, Git};
 
-fn port(error: Error) -> PortError {
-    let declined = error.is_declined();
-    let cause = coded_diagnostic::Report::of(&error);
-    if declined {
-        PortError::declined(cause)
-    } else {
-        PortError::failed(cause)
-    }
-}
-
 fn lines(text: &str) -> Vec<String> {
     text.lines()
         .filter(|line| !line.is_empty())
@@ -35,12 +25,7 @@ impl Git {
     }
 
     fn changes(&self, dir: &Path, dirty: DirtyCounts) -> Result<u64, Error> {
-        let untracked = match dirty {
-            DirtyCounts::All => "--untracked-files=all",
-            DirtyCounts::Tracked => "--untracked-files=no",
-        };
-        let status = self.ok(dir, &["status", "--porcelain", untracked])?;
-        Ok(lines(&status).len() as u64)
+        Ok(self.changed_files(dir, dirty)?.len() as u64)
     }
 
     fn commits_since(&self, dir: &Path, selection: &Selection) -> Result<u64, Error> {
@@ -143,7 +128,7 @@ impl Git {
 
 impl Repository for Git {
     fn root(&self, dir: &Path) -> PortResult<Option<PathBuf>> {
-        self.toplevel(dir).map_err(port)
+        self.toplevel(dir).map_err(PortError::from)
     }
 
     fn snapshot(
@@ -152,7 +137,7 @@ impl Repository for Git {
         query: &Query<'_>,
         now: UtcDateTime,
     ) -> PortResult<Option<Snapshot>> {
-        self.read(dir, query, now).map_err(port)
+        self.read(dir, query, now).map_err(PortError::from)
     }
 }
 

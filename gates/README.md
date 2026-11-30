@@ -89,5 +89,10 @@ this repository is also a Go module and its Rust recipes live in
   checkout's own files are never touched. Drop the line when cherenkov
   chooses by an option.
 
-The kit's `scripts/` self-tests are not copied. `.cargo/mutants.toml` is
-cherenkov's configuration, as the kit says.
+The kit's `scripts/*.selftest.sh` are copied, with the `templates/` files they
+read. `just selftest-gate-kit` runs the ones that apply here: os-cfg-check,
+clippy-sync-check, clippy-disallowed, exec-mode-check, drop-worktree and
+mutants-judge. `arch-gates`, `output-budget`, `ltk-rules` and
+`vocabulary-check` are rust-support's own: their fixtures assume its `justfile`
+and its `arch-lint` package, so they are kept for a later kit update and not
+run. `.cargo/mutants.toml` is cherenkov's configuration, as the kit says.

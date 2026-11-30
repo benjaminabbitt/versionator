@@ -120,6 +120,7 @@ impl Format {
 impl FromStr for Format {
     type Err = Error;
 
+    // reprise:accept-drift: parsing two unrelated enums from their names
     fn from_str(text: &str) -> Result<Format, Error> {
         ALL.iter()
             .copied()

@@ -71,6 +71,7 @@ pub fn analyze<S: AsRef<str>>(messages: &[S], mode: Mode, context: Context) -> A
         triggering: None,
         count: messages.len(),
     };
+    // reprise:accept-drift: the same loop shape over unrelated data
     for (index, message) in messages.iter().enumerate() {
         let commit = parse_commit(message.as_ref(), mode);
         let kind = context.effective(&commit);
